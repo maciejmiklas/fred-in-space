@@ -198,14 +198,12 @@ HideImageLine
     ; ##########################################
     ; Iterate over each picture line in the current bank. Each bank has 8*1024/256=32 lines.
 
-    LD C, _BANK_BYTES_D8192/_BM_YRES_D256       ; 8*1024/256=32
-.linesLoop
-    LD (HL), _COL_BLACK_D0
+    ; Unrolled for speed, this runs whenever the background moves.
+    LD C, _COL_BLACK_D0
+    REPT _BANK_BYTES_D8192/_BM_YRES_D256        ; 8*1024/256=32
+    LD (HL), C
     INC H                                       ; Move HL to the next pixel to the right by adding 256 pixels.
-
-    ; Lines loop
-    DEC C
-    JR NZ, .linesLoop
+    ENDR
 
     DJNZ .bankLoop
 
@@ -242,8 +240,6 @@ ReplaceImageLine
     ; ##########################################
     ; Copy line from source to destination image.  Iterate over each picture line's pixel in current bank. Each bank has 8*1024/256=32 lines.
 
-    LD C, _BANK_BYTES_D8192/_BM_YRES_D256       ; 8*1024/256=32
-
     LD HL, _RAM_SLOT6_STA_HC000
     ADD HL, DE                                  ; Move DE from the beginning of the bank to the current pixel.
 
@@ -252,27 +248,20 @@ ReplaceImageLine
     ADD IY, DE
     LD DE, IY
 
-.linesLoop
-
-    ; Copy a pixel from the source image into A.
-    LD A, (HL)
-
-    ; Copy pixel value from A into the destination image.
-    LD (DE), A
-
-    ; Move HL and DE to the next pixel to the right by adding 256 pixels.
-    INC H
+    ; Unrolled for speed, this runs whenever the background moves.
+    REPT _BANK_BYTES_D8192/_BM_YRES_D256        ; 8*1024/256=32
+    LD A, (HL)                                  ; Copy a pixel from the source image into A.
+    LD (DE), A                                  ; Copy pixel value from A into the destination image.
+    INC H                                       ; Move HL and DE to the next pixel to the right by adding 256 pixels.
     INC D
-
-    DEC C
-    JR NZ, .linesLoop
+    ENDR
 
     ; ##########################################
     ; Loop from 0 to dbs.BM_BANKS_D10 - 1
     INC B
     LD A, B
     CP dbs.BM_BANKS_D10
-    JR NZ, .bankLoop
+    JP NZ, .bankLoop
 
     RET                                         ; ## END of the function ##
 

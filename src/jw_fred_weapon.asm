@@ -170,6 +170,33 @@ FireSpeedUp
     RET                                         ; ## END of the function ##
 
 ;----------------------------------------------------------;
+;                      AnyShotAlive                        ;
+;----------------------------------------------------------;
+; Checks whether at least one shot is flying (visible and active), so the collision checks can be skipped when Fred does not shoot.
+; Return:
+;  - YES: Z is reset (JP Z), at least one shot is alive.
+;  - NO:  Z is set (JP NZ), no shot is alive.
+; Modifies: A, B, DE, HL
+AnyShotAlive
+
+    dbs.SetupArrays2Bank
+
+    LD HL, db2.shots + SPR.STATE
+    LD DE, SPR
+    LD B, db2.SHOTS_SIZE
+.loop
+    LD A, (HL)
+    AND sp.SPRITE_ST_ALIVE
+    CP sp.SPRITE_ST_ALIVE
+    RET Z                                       ; Return YES, this shot is alive.
+    ADD HL, DE
+    DJNZ .loop
+
+    _NO
+
+    RET                                         ; ## END of the function ##
+
+;----------------------------------------------------------;
 ;                     CheckHitEnemies                      ;
 ;----------------------------------------------------------;
 ; Checks all active enemies given by IX for collision with leaser beam

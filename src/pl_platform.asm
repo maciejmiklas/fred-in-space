@@ -957,12 +957,41 @@ _AnyPlatformHit
 ; Modifies: A, HL, DE, BC
 _PlatformHit
 
-    ; Check the collision from the left side of the platform.
-
-    ; HL points to memory location containing X, now we load into HL its value.
+    ; The vertical check is cheap and rejects most platforms, so it goes first. The horizontal check uses SBC, which depends on the
+    ; carry flag on entry, keep the flags so it gets the same carry as before.
+    PUSH AF
     PUSH HL                                     ; Keep HL for later use.
 
-    ; Load the sprite's X position into HL and push it into the stack so that we can use HL for something else.
+    ; ##########################################
+    ; Check whether the sprite is within the platform's vertical bounds.
+    ; Load the sprite's Y coordinate. It's in memory right after X, but HL points to X, so we must move it by size of DW.
+    LD DE, HL
+    ADD DE, Y_SPR_RAMOFFSET
+    LD A, (DE)
+    LD C, A                                     ; C holds current sprite Y position.
+
+    ; Check platform's top level.
+    LD A, (IY + PLA.Y_TOP)
+    SUB (IX + PLAM.Y_TOP)                       ; Add platform top margin.
+
+    CP C                                        ; Compare [Y sprite] position to [Y start].
+    JR NC, .noCollisionPopAll                   ; Jump if sprite < [Y platform start].
+
+    ; Check platform's bottom level.
+    LD A, (IY + PLA.Y_BOTTOM)
+    ADD (IX + PLAM.Y_BOTTOM)                    ; Add platform bottom margin.
+
+    CP C
+    JR C, .noCollisionPopAll                    ; Jump if sprite > [Y end].
+
+    POP HL
+    POP AF                                      ; Carry for SBC as it was on entry.
+    PUSH HL
+
+    ; ##########################################
+    ; Check the collision from the left side of the platform.
+
+    ; Load the sprite's X position into BC.
     LD BC, (HL)
 
     ; Subtracting the left margin from the left side of the platform will move the left margin to the left and increment the platform's left width.
@@ -990,41 +1019,21 @@ _PlatformHit
     POP HL
 
     ; ##########################################
-    ; Sprite is within the platform's horizontal position. Now check whether it's within vertical bounds.
-    ;
-    ; Check platform's top level.
-    ; Load the sprite's Y coordinate. It's in memory right after X, but HL points to X, so we must move it by size of DW.
-    LD DE, HL
-    ADD DE, Y_SPR_RAMOFFSET
-    LD A, (DE)
-    LD C, A                                     ; C holds current sprite Y position.
-
-    ; Check platform's top level.
-    LD A, (IY + PLA.Y_TOP)
-    SUB (IX + PLAM.Y_TOP)                       ; Add platform top margin.
-
-    CP C                                        ; Compare [Y sprite] position to [Y start].
-    JR NC, .noCollision                           ; Jump if sprite < [Y platform start].
-
-    ; ##########################################
-    ; Check platform's bottom level.
-    LD A, (IY + PLA.Y_BOTTOM)
-    ADD (IX + PLAM.Y_BOTTOM)                    ; Add platform bottom margin.
-
-    CP C
-    JR C, .noCollision                          ; Jump if sprite > [Y end].
-
-    ; ##########################################
     ; Sprite hits the platform!
     _YES
+    RET
+
+.noCollisionPopAll
+    POP HL
+    POP AF
+
+    _NO
     RET
 
 .noCollisionPopHL
     POP HL
 
-.noCollision
     _NO
-
     RET                                         ; ## END of the function ##
 
 ;----------------------------------------------------------;
