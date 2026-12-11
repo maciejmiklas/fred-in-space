@@ -243,6 +243,7 @@ mainLoop
     ORG _RAM_SLOT6_STA_HC000
     INCLUDE "so_storage.asm"
     INCLUDE "nv_night_visibility.asm"
+    INCLUDE "cw_copper_wave.asm"
     ASSERT $$ == dbs.CODE1_S6_D35
 
     ; ################ BANK  36 ################

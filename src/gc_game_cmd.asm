@@ -9,6 +9,10 @@
 
 FUEL_THIEF_ACTIVE_LEV   = 4
 
+; Shock wave epicenter, relative to the top of the sprite.
+FRED_CENTER_Y_D16       = 16                    ; Fred's sprite is 16x32.
+TANK_CENTER_Y_D8        = 8
+
 ;----------------------------------------------------------;
 ;----------------------------------------------------------;
 ;                   PRIVATE MACROS                         ;
@@ -458,6 +462,13 @@ RocketFLyPhase4
 ;----------------------------------------------------------;
 RocketTankHit
 
+    ; Shock wave from the tank, the rocket bank is active, so #ro.rocY can be read.
+    LD A, (ro.rocY)
+    ADD A, TANK_CENTER_Y_D8
+    LD B, A
+    LD A, cw.SW_TANK_D0
+    CALL StartShockWave
+
     CALL enc.KillFewEnemies
 
     CALL sc.HitRocketTank
@@ -717,6 +728,13 @@ EnemyHitsFred
 
     ; Play FX.
     _AFX af.FX_JET_KILL
+
+    ; Shock wave from Fred.
+    LD A, (jpo.jetY)
+    ADD A, FRED_CENTER_Y_D16
+    LD B, A
+    LD A, cw.SW_RIP_D2
+    CALL StartShockWave
 
     ; Remove one life.
     CALL jl.LifeDown
@@ -993,6 +1011,7 @@ NightLimitVisibilityOffNow
 
     dbs.SetupCode1Bank
     CALL nv.LimitFredVisibilityOffNow
+    CALL cw.Stop                                ; Leaving the game: no wave may run into the menu or the next level.
 
     CALL ti.LoadTilemapPaletteForDay
 
@@ -1011,9 +1030,39 @@ NightLimitVisibilityOff
     RET                                         ; ## END of the function ##
 
 ;----------------------------------------------------------;
+;                     StartShockWave                       ;
+;----------------------------------------------------------;
+; Input:
+;  - A: Preset, cw.SW_xxx.
+;  - B: Epicenter, Layer 2 line (0-255).
+StartShockWave
+
+    LD D, A
+    LD E, B
+
+    ; Keep slot 6 as it was, callers run with different banks.
+    LD BC, _GL_REG_SELECT_H243B
+    LD A, _MMU_REG_SLOT6_H56
+    OUT (C), A
+    INC B                                       ; BC = $253B.
+    IN A, (C)
+    PUSH AF
+
+    dbs.SetupCode1Bank
+    LD A, D
+    LD B, E
+    CALL cw.Start
+
+    POP AF
+    NEXTREG _MMU_REG_SLOT6_H56, A
+
+    RET                                         ; ## END of the function ##
+
+;----------------------------------------------------------;
 ;                 NightVisibilityFrameEnd                  ;
 ;----------------------------------------------------------;
-; Called by the main loop after line 255, while the Copper idles. Uploads the night visibility Copper list if Fred has moved.
+; Called by the main loop after line 255, while the Copper idles. Uploads the night visibility Copper list if Fred has moved,
+; or the shock wave list while a wave runs.
 NightVisibilityFrameEnd
 
     ; Keep slot 6 as it was.
@@ -1025,6 +1074,7 @@ NightVisibilityFrameEnd
     PUSH AF
 
     dbs.SetupCode1Bank
+    CALL cw.FrameEnd                            ; Before #nv, so the wave stops first when the flashlight switches on.
     CALL nv.UploadPending
 
     POP AF

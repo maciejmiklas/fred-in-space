@@ -53,6 +53,13 @@ UseGrenade
 
     CALL enc.KillFewEnemies
     _AFX af.FX_GRENADE_EXPLODE
+
+    ; Shock wave from Fred.
+    LD A, (jpo.jetY)
+    ADD A, gc.FRED_CENTER_Y_D16
+    LD B, A
+    LD A, cw.SW_GRENADE_D1
+    CALL gc.StartShockWave
     CALL _UpdateeGamebar
 
     RET                                         ; ## END of the function ##
