@@ -53,6 +53,8 @@ LoadMainMenu
 ;----------------------------------------------------------;
 SwitchToMainMenu
 
+    CALL mc.Stop
+
     dbs.SetupCodeMusicBank
     CALL aml.MusicOff
     
@@ -122,6 +124,10 @@ SwitchToMainMenu
     CALL _UpdateFredPostion
     CALL js.UpdateFredSpritePositionRotation
     CALL js.ShowFredSprite
+
+    ; ##########################################
+    ; Rainbow on the menu text.
+    CALL mc.Start
 
     ; ##########################################
     ; Music on
@@ -409,6 +415,9 @@ _JoyDown
 ;----------------------------------------------------------;
 _JoyFire
 
+    ; Each action below either leaves the main menu or reloads palettes, so the Copper has to stop first.
+    CALL mc.Stop
+
     LD A, (menuPos)
 
     ; ##########################################
@@ -469,6 +478,7 @@ _JoyFire
 
     ; ##########################################
     ; Wrong key hit, play sound
+    CALL mc.Start
     _AFX af.FX_JET_KILL
 
     RET                                         ; ## END of the function ##
@@ -515,6 +525,18 @@ _DifficultyDown
 ;                   _SetupDifficulty                       ;
 ;----------------------------------------------------------;
 _SetupDifficulty
+
+    ; Loading the new background reloads palettes, the Copper must not touch palette registers meanwhile.
+    CALL mc.Stop
+    CALL _LoadDifficultyMenu
+    CALL mc.Start
+
+    RET                                         ; ## END of the function ##
+
+;----------------------------------------------------------;
+;                  _LoadDifficultyMenu                     ;
+;----------------------------------------------------------;
+_LoadDifficultyMenu
     CALL gc.DifficultyChange
 
     LD A, js.SDB_T_KO

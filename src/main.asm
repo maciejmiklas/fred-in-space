@@ -161,6 +161,7 @@ mainLoop
     INCLUDE "ki_keyboard_input.asm"
     INCLUDE "ms_main_state.asm"
     INCLUDE "mma_menu_main.asm"
+    INCLUDE "mc_menu_copper.asm"
     INCLUDE "mmn_menu_manual.asm"
     INCLUDE "mml_menu_level.asm"
     INCLUDE "mms_menu_score.asm"

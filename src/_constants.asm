@@ -456,6 +456,22 @@ _TI_DEF_ADR_H6F         = $6F
 _DMA_PORT_H6B           = $6B                   ; DMA Port in zxnDMA mode, https://wiki.specnext.dev/DMA
 
 ;----------------------------------------------------------;
+;                        Copper                            ;
+;----------------------------------------------------------;
+; https://wiki.specnext.dev/Copper
+_GL_REG_VALUE_H253B     = $253B                 ; Port to read/write the register selected via _GL_REG_SELECT_H243B.
+_COP_DATA_H60           = $60                   ; Copper data, 8-bit write, write index auto-increments.
+_COP_CTR_LO_H61         = $61                   ; Copper write index, bits 7-0.
+
+; Copper control high. Bits:
+;  - 7-6: Mode, see _COP_MODE_xxx. Writing the same mode again does not restart the Copper.
+;  - 5-3: Reserved, write 0.
+;  - 2-0: Copper write index, bits 10-8.
+_COP_CTR_HI_H62         = $62
+_COP_MODE_STOP          = %00'000'000           ; Stop the Copper, the CPC is kept.
+_COP_MODE_FRAME         = %11'000'000           ; Start, and restart from index 0 at the start of every frame.
+
+;----------------------------------------------------------;
 ;                        Colors                            ;
 ;----------------------------------------------------------;
 _BORDER_IO_HFE          = $FE

@@ -185,7 +185,10 @@
 
     ; Execute if main menu or level select menu is inactive.
     CP ms.MS_MENU_MAIN_D11
-    JR Z, .executeMainMenu
+    JR NZ, .notMainMenu
+    CALL mc.UpdateFrame                         ; Copper rainbow on the main menu text.
+    JR .executeMainMenu
+.notMainMenu
 
     CP ms.MS_MENU_LEVEL_D14
     JR Z, .executeMainMenu
