@@ -964,6 +964,16 @@ NightLimitVisibility1
     RET                                         ; ## END of the function ##
 
 ;----------------------------------------------------------;
+;                    NightDarkens1                         ;
+;----------------------------------------------------------;
+; First dark phase: night colors for the tiles, the flashlight starts only in the next (darker) phase, see #NightLimitVisibility2.
+NightDarkens1
+
+    CALL ti.LoadTilemapPaletteForNight1
+
+    RET                                         ; ## END of the function ##
+
+;----------------------------------------------------------;
 ;                NightLimitVisibility2                     ;
 ;----------------------------------------------------------;
 NightLimitVisibility2
