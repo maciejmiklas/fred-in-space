@@ -1001,6 +1001,28 @@ NightLimitVisibilityOff
     RET                                         ; ## END of the function ##
 
 ;----------------------------------------------------------;
+;                 NightVisibilityFrameEnd                  ;
+;----------------------------------------------------------;
+; Called by the main loop after line 255, while the Copper idles. Uploads the night visibility Copper list if Fred has moved.
+NightVisibilityFrameEnd
+
+    ; Keep slot 6 as it was.
+    LD BC, _GL_REG_SELECT_H243B
+    LD A, _MMU_REG_SLOT6_H56
+    OUT (C), A
+    INC B                                       ; BC = $253B.
+    IN A, (C)
+    PUSH AF
+
+    dbs.SetupCode1Bank
+    CALL nv.UploadPending
+
+    POP AF
+    NEXTREG _MMU_REG_SLOT6_H56, A
+
+    RET                                         ; ## END of the function ##
+
+;----------------------------------------------------------;
 ;                         NightEnds                        ;
 ;----------------------------------------------------------;
 NightEnds
@@ -1071,6 +1093,10 @@ _GameOver
 
     dbs.SetupCodeMusicBank
     CALL aml.MusicOff
+
+    ; Save the song counter (and the rest) also when the score does not make it to the score board.
+    CALL StoreGameData
+    dbs.SetupCodeMusicBank                      ; #StoreGameData leaves slot 6 at Code1, restore it as before.
 
     CALL bm.HideImage
     CALL _HideGame

@@ -150,7 +150,7 @@ checksumEasy            DB 0
 checksumNormal          DB 0
 checksumHard            DB 0
 checksumVerify          DW 0
-gameMusicCnt            DB 3                    ; MUSIC_HIGH_SCORE_D3
+gameMusicCnt            DB 4                    ; aml.MUSIC_GAME_FIRST_D4
 
 STORAGE_BYTES           = $ - storageStart
 

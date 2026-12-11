@@ -120,6 +120,7 @@ mainLoop
     _ReadPerformance
     
     CALL sc.WaitForBottomScanline
+    CALL gc.NightVisibilityFrameEnd             ; The Copper idles below the screen, safe to upload its new list.
     JR mainLoop
 
 ;----------------------------------------------------------;
