@@ -1094,6 +1094,7 @@ NightVisibilityFrameEnd
     dbs.SetupCode1Bank
     CALL cl.FrameEnd
     CALL nv.UploadPending
+    CALL cl.LoopStart                           ; The main loop starts its next pass now.
 
     POP AF
     NEXTREG _MMU_REG_SLOT6_H56, A

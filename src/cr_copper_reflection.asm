@@ -348,30 +348,17 @@ EmitPalette
     LD (palCtrDone), A
 .ctrDone
 
-    ; Copy the block of the shade. It runs below the screen, where time is short, so it jumps into a chain of LDI
-    ; (16 T-states per byte instead of 21 for LDIR), skipping the LDIs for the colors this level does not have.
+    ; The block of the shade is not copied into the list: #cl uploads it straight from #waterMoves, in its place between
+    ; the list parts. That keeps the build short, it runs in the main loop.
     LD D, PAL_MOVES_MAX_D66
     MUL D, E
     PUSH HL
     LD HL, waterMoves
     ADD HL, DE
-    POP DE                                      ; DE = list.
-
-    PUSH HL
-    LD A, (waterMovesLen)
-    LD B, A
-    LD A, PAL_MOVES_MAX_D66
-    SUB B                                       ; A = bytes to skip.
-    ADD A, A                                    ; LDI takes 2 bytes.
-    LD HL, .ldiChain
-    ADD HL, A
-    EX (SP), HL                                 ; Stack = entry into the chain, HL = block.
-    RET
-.ldiChain
-    DUP PAL_MOVES_MAX_D66
-    LDI
-    EDUP
-    EX DE, HL                                   ; HL = list.
+    EX DE, HL                                   ; DE = block.
+    POP HL                                      ; HL = list.
+    LD BC, (waterMovesLen)
+    CALL cl.AddBlock
 
     POP BC
 

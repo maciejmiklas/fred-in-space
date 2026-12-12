@@ -56,6 +56,15 @@ PALETTE_LIMIT           = LIST_MAX - END_D80 - PAL_ENTRY_D80 + 1
 
 copperOn                DB 0                    ; 1 = Copper runs our list.
 listReady               DB 0                    ; 1 = #Build has built a list for #FrameEnd to upload.
+loopStartLine           DW 0                    ; Raster line when the main loop started its pass, see #LoopStart.
+
+; The Copper list is uploaded in parts: the list in #copperList, with the water palette blocks taken straight from
+; #cr.waterMoves in between, see #AddBlock. Each part is one DMA transfer, the Copper write index just continues.
+PARTS_MAX_D64           = 64                    ; A palette entry adds 2 parts (list, block), at most 29 entries fit, plus the end.
+partCount               DB 0
+partStart               DW 0                    ; Start of the list part being written.
+blockBytes              DW 0                    ; Bytes of all blocks so far, they count for the Copper RAM budget.
+parts                   DS PARTS_MAX_D64 * 4    ; Per part: address, length.
 
 ; #_BuildList.
 waveOffset              DB 0
@@ -83,13 +92,14 @@ sinTable
     DB -49, -46, -43, -40, -37, -34, -31, -28, -25, -22, -19, -16, -12, -9, -6, -3
     ASSERT $ - sinTable == 256
 
-; DMA program: copy #copperList (memory, incrementing) into I/O port $253B (fixed), currently selected NR is $60.
+; DMA program: copy one part of the list (memory, incrementing) into I/O port $253B (fixed), currently selected NR is $60.
 dmaCopper
     DB %1'00000'11                              ; WR6 - disable DMA.
     DB %0'11'11'1'01                            ; WR0 - append length + port A address, A->B.
-    DW copperList                               ; WR0 par 1&2 - port A start address.
+dmaSource
+    DW 0                                        ; WR0 par 1&2 - port A start address, set per part by #_UploadList.
 dmaLength
-    DW 0                                        ; WR0 par 3&4 - transfer length, set by #_BuildList.
+    DW 0                                        ; WR0 par 3&4 - transfer length, set per part by #_UploadList.
     DB %0'0'01'0'100                            ; WR1 - A incr., A=memory.
     DB %0'0'10'1'000                            ; WR2 - B fixed, B=I/O.
     DB %1'01'0'11'01                            ; WR4 - continuous, append port B address.
@@ -178,8 +188,63 @@ Build
     LD A, 1
     LD (listReady), A
 
+    ; The water moves by frames, not by passes of the main loop: when this pass takes two frames (it has already passed
+    ; line 255 again), it moves twice, so it keeps its speed when the game is slow, for example while Fred flies down.
+    CALL _FramesElapsed
+    CP 2
+    CALL Z, cr.Advance
     CALL cr.Advance
     CALL cw.Advance
+
+    RET                                         ; ## END of the function ##
+
+;----------------------------------------------------------;
+;                        LoopStart                         ;
+;----------------------------------------------------------;
+; Called by the main loop when it starts a pass, after the uploads below the screen. See #_FramesElapsed.
+LoopStart
+
+    CALL _ReadLine
+    LD (loopStartLine), HL
+
+    RET                                         ; ## END of the function ##
+
+;----------------------------------------------------------;
+;                         AddBlock                         ;
+;----------------------------------------------------------;
+; Puts a block of Copper instructions into the list without copying it: the list part written so far ends here, the block
+; follows as its own part, and the list continues after it. Called by #cr.EmitPalette.
+; Input:
+;  - HL: Copper list write position.
+;  - DE: Block.
+;  - BC: Block length in bytes.
+; Uses: A, DE, BC.
+AddBlock
+
+    PUSH HL
+    PUSH BC
+    PUSH DE
+
+    ; The list part from #partStart to HL.
+    LD DE, (partStart)
+    OR A
+    SBC HL, DE
+    JR Z, .noList
+    LD B, H
+    LD C, L
+    CALL _AddPart
+.noList
+
+    ; The block.
+    POP DE
+    POP BC
+    CALL _AddPart
+    LD HL, (blockBytes)
+    ADD HL, BC
+    LD (blockBytes), HL
+
+    POP HL
+    LD (partStart), HL                          ; The next list part starts here.
 
     RET                                         ; ## END of the function ##
 
@@ -267,19 +332,7 @@ _StopCopper
 ;        (a few lines) ends before the next frame starts at line 312 (50Hz).
 _UploadTime
 
-    ; HL = raster line, NR $1E bit 0 is bit 8.
-    LD BC, _GL_REG_SELECT_H243B
-    LD A, _GL_REG_VL_MSB_H1E
-    OUT (C), A
-    INC B
-    IN A, (C)
-    AND %0000'0001
-    LD H, A
-    DEC B
-    LD A, _GL_REG_VL_H1F
-    OUT (C), A
-    INC B
-    IN L, (C)
+    CALL _ReadLine
 
     LD DE, RESTORE_RASTER_D224
     OR A
@@ -310,10 +363,115 @@ _UploadList
     LD A, _COP_DATA_H60
     OUT (C), A
 
+    ; One DMA transfer per part.
+    LD HL, parts
+    LD A, (partCount)
+.partLoop
+    PUSH AF
+    LD E, (HL) : INC HL
+    LD D, (HL) : INC HL
+    LD (dmaSource), DE
+    LD E, (HL) : INC HL
+    LD D, (HL) : INC HL
+    LD (dmaLength), DE
+
+    PUSH HL
     LD HL, dmaCopper
     LD B, DMA_COPPER_SIZE
     LD C, _DMA_PORT_H6B
     OTIR
+    POP HL
+
+    POP AF
+    DEC A
+    JR NZ, .partLoop
+
+    RET                                         ; ## END of the function ##
+
+;----------------------------------------------------------;
+;                        _AddPart                          ;
+;----------------------------------------------------------;
+; Input:
+;  - DE: Address.
+;  - BC: Length in bytes.
+; Uses: A, HL.
+_AddPart
+
+    LD A, (partCount)
+    LD L, A
+    LD H, 0
+    ADD HL, HL
+    ADD HL, HL                                  ; HL = part * 4.
+    PUSH DE
+    LD DE, parts
+    ADD HL, DE
+    POP DE
+
+    LD (HL), E : INC HL
+    LD (HL), D : INC HL
+    LD (HL), C : INC HL
+    LD (HL), B
+
+    LD HL, partCount
+    INC (HL)
+
+    RET                                         ; ## END of the function ##
+
+;----------------------------------------------------------;
+;                         _ReadLine                        ;
+;----------------------------------------------------------;
+; Output:
+;  - HL: Raster line, 0-311.
+; Uses: A, BC.
+_ReadLine
+
+    ; NR $1E bit 0 is bit 8 of the line.
+    LD BC, _GL_REG_SELECT_H243B
+    LD A, _GL_REG_VL_MSB_H1E
+    OUT (C), A
+    INC B
+    IN A, (C)
+    AND %0000'0001
+    LD H, A
+    DEC B
+    LD A, _GL_REG_VL_H1F
+    OUT (C), A
+    INC B
+    IN L, (C)
+
+    RET                                         ; ## END of the function ##
+
+;----------------------------------------------------------;
+;                     _FramesElapsed                       ;
+;----------------------------------------------------------;
+; How many frames this pass of the main loop takes. The pass started below the screen (#loopStartLine, after line 255), and
+; the main loop waits for line 255 after #Build. When the line is now below #loopStartLine, the pass went over the frame
+; start: below 255 it waits for line 255 of this frame (1 frame), from 255 on it missed it and waits a whole frame more
+; (2 frames). When the line is not below #loopStartLine, the pass is still in its first frame (1 frame).
+; Output:
+;  - A: 1 or 2.
+; Uses: BC, DE, HL.
+_FramesElapsed
+
+    CALL _ReadLine
+    EX DE, HL                                   ; DE = line.
+
+    ; Line < loopStartLine?
+    LD HL, (loopStartLine)
+    SCF
+    SBC HL, DE                                  ; HL = loopStartLine - line - 1, CF set when line > loopStartLine - 1.
+    JR C, .one                                  ; line >= loopStartLine: still the first frame.
+
+    ; Line >= 255?
+    LD HL, _SC_RESY1_D255 - 1
+    OR A
+    SBC HL, DE                                  ; CF set when line > 254.
+    JR NC, .one
+
+    LD A, 2
+    RET
+.one
+    LD A, 1
 
     RET                                         ; ## END of the function ##
 
@@ -342,7 +500,13 @@ _BuildList
     LD IYH, A
 
     ; ##########################################
+    XOR A
+    LD (partCount), A
+    LD H, A
+    LD L, A
+    LD (blockBytes), HL
     LD HL, copperList
+    LD (partStart), HL
     LD B, 0                                     ; Offset of the last entry, offsets are 0 at the top of the frame.
     LD C, L2_TOP_LINES_D32                      ; C = Layer 2 line.
 
@@ -443,11 +607,13 @@ _BuildList
     LD (HL), COP_HALT_HFF : INC HL
     LD (HL), COP_HALT_HFF : INC HL
 
-    ; DMA length = HL - copperList.
+    ; The last list part.
+    LD DE, (partStart)
     OR A
-    LD DE, copperList
     SBC HL, DE
-    LD (dmaLength), HL
+    LD B, H
+    LD C, L
+    CALL _AddPart
 
     POP IY
 
@@ -479,10 +645,12 @@ _PaletteFits
     MUL D, E
 .noWave
 
-    ; DE = last position at which the entry may start.
+    ; DE = last position at which the entry may start, the blocks so far are in the Copper RAM but not in #copperList.
     LD HL, copperList + PALETTE_LIMIT
     OR A
     SBC HL, DE
+    LD DE, (blockBytes)
+    SBC HL, DE                                  ; CF is reset, the result stays positive.
     EX DE, HL
 
     POP HL
