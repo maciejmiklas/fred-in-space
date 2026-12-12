@@ -1,10 +1,11 @@
 v2.0
 - Main menu: the selected entry pulses gold/white and bounces up and down
-- At night, Fred has a flashlight: only the area around him and in front of him is visible, on all difficulty levels
+- In the darkest part of the night, Fred has a flashlight: only the area around him and in front of him is visible, on all difficulty levels
 - While the flashlight is on, Fred is invincible
 - Shock wave effect when the rocket tank explodes, a grenade explodes, or Fred gets killed
+- Water reflections on levels 4, 7 and 8: bands of light roll across the river, the lake and the sea
 - Exploding rocket tank destroys more enemies (10 instead of 5)
-- Fixed in-game music cycling into the menu songs
+- Fixed in-game music cycling into the menu songs, and into an empty song after the 40th one
 - Performance optimizations (background, platforms, stars, shots)
 
 v1.16

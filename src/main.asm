@@ -112,15 +112,17 @@ start
 ;----------------------------------------------------------;
 ;                      Main Loop                           ;
 ;----------------------------------------------------------;
+; One pass per frame, synced only to line 255. The game starts right after the uploads below the screen, so it moves the
+; background and the sprites while the bottom border is drawn, not while the picture is. Do not also wait for line 0: it
+; would take 56 lines from the game and move its screen updates into the picture.
 mainLoop
 
-    CALL sc.WaitForTopScanline
-
     CALL ml.MainLoop
+    CALL gc.CopperBuild                         ; In-game Copper list, uploaded below the screen.
     _ReadPerformance
-    
+
     CALL sc.WaitForBottomScanline
-    CALL gc.NightVisibilityFrameEnd             ; The Copper idles below the screen, safe to upload its new list.
+    CALL gc.NightVisibilityFrameEnd             ; Below the screen, after the last Copper entry: upload the new Copper lists.
     JR mainLoop
 
 ;----------------------------------------------------------;
@@ -177,6 +179,7 @@ mainLoop
     INCLUDE "enc_enemy_cmd.asm"
     INCLUDE "ml_main_loop.asm"
     ;INCLUDE "deb_debugger.asm"
+    ASSERT $ <= _RAM_SLOT6_STA_HC000            ; Main code must stay in slots 4-5, slots 6-7 are swapped between banks.
     
     ; Imports below use ORG and dedicated memory bank!
 
@@ -244,6 +247,8 @@ mainLoop
     INCLUDE "so_storage.asm"
     INCLUDE "nv_night_visibility.asm"
     INCLUDE "cw_copper_wave.asm"
+    INCLUDE "cr_copper_reflection.asm"
+    INCLUDE "cl_copper_list.asm"
     ASSERT $$ == dbs.CODE1_S6_D35
 
     ; ################ BANK  36 ################

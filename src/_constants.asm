@@ -37,6 +37,7 @@ _GL_REG_TURBO_H07       = $7                ; Bit 1-0 = Turbo (00 = 3.5MHz, 01 =
 
 _GL_REG_TRANP_COL_H14   = $14               ; Global transparency color.
 _GL_REG_SELECT_H243B    = $243B             ; This Port is used to set the register number.
+_GL_REG_VL_MSB_H1E      = $1E               ; Active video line, bit 0 = bit 8 of the line.
 _GL_REG_VL_H1F          = $1F               ; Active video line (LSB).
 
 ; Turbo Sound Next Control Register.

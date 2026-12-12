@@ -210,6 +210,8 @@ LoadTilemapPaletteWithTimesOfDay
 ; - HL: address of layer 2 palette data.
 LoadTilemapPalette
 
+    CALL bp.StopCopperPalette                   ; The water reflection writes the palette registers too.
+
     ; Bits
     ;  - 0:   1 = Enable ULANext mode.
     ;  - 1-3: 0 = First palette.

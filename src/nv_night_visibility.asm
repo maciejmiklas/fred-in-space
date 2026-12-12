@@ -26,14 +26,15 @@
 ; setup: the span at line 31 (or the light's top, if lower).
 ;
 ; Performance: Fred's movement only marks the list as outdated. #UploadPending, called after the main loop has waited for
-; line 255, rebuilds and uploads it once per frame, in the bottom border where the CPU would otherwise wait for line 0. The
+; line 255, rebuilds and uploads it once per frame, in the bottom border. The
 ; per-line work is a lookup in #spanTableR or #spanTableL: the left and right edge of the light relative to Fred, precomputed
 ; for both directions when the beam length changes (only when the night step changes), so turning around costs nothing.
 ;
 ; No flicker: the Copper must never read a half-written list, because the clip index is shared, and a misaligned write lands
 ; in the wrong coordinate (for example Y2), showing everything for the rest of the frame. So the list is built in RAM when Fred
-; moves, but uploaded by #UploadPending after the main loop has waited for line 255. From raster 225 until the frame restarts,
-; the Copper idles on HALT, and the DMA upload takes only a few lines.
+; moves, but uploaded by #UploadPending after the main loop has waited for line 255, after the last list entry. The Copper is
+; stopped during the upload: in mode %11 it restarts its list at the vertical blank, before line 255, so it would otherwise
+; already run the old list while the new one is written. The DMA upload takes only a few lines.
     MODULE nv
    ; TO USE THIS MODULE: dbs.SetupCode1Bank
 
@@ -66,7 +67,7 @@ L2_LAST_LINE_D255       = 255
 SETUP_RASTER_D224       = 224                   ; First raster line below Layer 2.
 
 COP_WAIT_LO_H80         = $80                   ; WAIT, horizontal position 0, raster line bit 8 = 0.
-COP_HALT_HFF            = $FF                   ; $FFFF: wait for line 511, Copper idles until the frame restarts.
+COP_HALT_HFF            = $FF                   ; $FFFF: wait for line 511, Copper idles until the vertical blank restarts it.
 
 copperOn                DB 0
 needBuild               DB 0                    ; 1 = Fred has moved, #UploadPending rebuilds and uploads the list.
@@ -98,8 +99,11 @@ spanTableL              DS SPAN_TABLE_BYTES
 ENTRY_BYTES_D16         = 2 + 2 + 6*2           ; WAIT, MOVE $1C, 2x MOVE $18, 2x MOVE $19, 2x MOVE $1B.
 SETUP_BYTES_D28         = 2 + 2 + 12*2          ; WAIT, MOVE $1C, 4x MOVE $18, 4x MOVE $19, 4x MOVE $1B.
 COPPER_LIST_MAX         = ((2 * EXTENT_MAX_D110) / LINE_STEP_D2 + 1) * ENTRY_BYTES_D16 + SETUP_BYTES_D28 + 2
-    ASSERT COPPER_LIST_MAX <= 2048              ; Copper RAM.
-copperList              DS COPPER_LIST_MAX
+    ASSERT COPPER_LIST_MAX <= COPPER_RAM_D2048
+; The buffer is shared with #cl: the Copper runs either the flashlight or the shock wave and water list, never both, and
+; each list is built and uploaded in the same call. The flashlight rebuilds its list whenever it switches on.
+COPPER_RAM_D2048        = 2048                  ; Copper RAM, 1024 instructions.
+copperList              DS COPPER_RAM_D2048
 
 ; DMA program: copy #copperList (memory, incrementing) into I/O port $253B (fixed), currently selected NR is $60.
 dmaCopper
@@ -191,8 +195,8 @@ UpdateVisibilityOnFredMove
 ;----------------------------------------------------------;
 ;                      UploadPending                       ;
 ;----------------------------------------------------------;
-; Rebuilds and uploads the Copper list if Fred has moved or turned. Call it only while the Copper idles: after raster line
-; 224, before the frame restarts. The main loop calls it after line 255, it takes about 25 lines.
+; Rebuilds and uploads the Copper list if Fred has moved or turned. Call it only after raster line 224, when the last list
+; entry has run. The main loop calls it after line 255, it takes about 25 lines.
 UploadPending
 
     LD A, (visibilityLimit)
@@ -228,23 +232,15 @@ UploadPending
 
     CALL _BuildList
 
-    LD A, (copperOn)
-    OR A
-    JR NZ, .running
-
-    ; Start the Copper.
+    ; Stop the Copper for every upload. In mode %11 it restarts its list at the vertical blank, which comes before line 255,
+    ; so here it already waits on the first WAIT of the old list. Uploading under it, it would go on with the new list from
+    ; the middle of an entry. Starting with mode %11 resets it to index 0 of the complete new list.
     NEXTREG _COP_CTR_HI_H62, _COP_MODE_STOP
     LD A, _COP_MODE_STOP
     CALL _UploadList
-    NEXTREG _COP_CTR_HI_H62, _COP_MODE_FRAME    ; Run the list from index 0 at the start of every frame.
+    NEXTREG _COP_CTR_HI_H62, _COP_MODE_FRAME    ; Start from index 0, and again at every vertical blank.
     LD A, 1
     LD (copperOn), A
-    RET
-
-.running
-    ; Writing the same mode does not restart the Copper, it only moves the write index to 0.
-    LD A, _COP_MODE_FRAME
-    CALL _UploadList
 
     RET                                         ; ## END of the function ##
 
