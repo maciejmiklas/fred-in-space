@@ -1,3 +1,12 @@
+v2.0
+- Main menu: the selected entry pulses gold/white and bounces up and down
+- At night, Fred has a flashlight: only the area around him and in front of him is visible, on all difficulty levels
+- While the flashlight is on, Fred is invincible
+- Shock wave effect when the rocket tank explodes, a grenade explodes, or Fred gets killed
+- Exploding rocket tank destroys more enemies (10 instead of 5)
+- Fixed in-game music cycling into the menu songs
+- Performance optimizations (background, platforms, stars, shots)
+
 v1.16
 - Improved compatibility with Calm Commander
 

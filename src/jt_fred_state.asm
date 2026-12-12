@@ -36,6 +36,8 @@ FREDST_OVERHEAT_D104     = 104                  ; Jetpack is overheating, and Fr
 
 jetState                DB FREDST_NORMAL_D101   ; Game start, Fred in the air.
 
+nightInvincible         DB 0                    ; 1 while the night flashlight is on: enemies cannot kill Fred, and he does not blink.
+
 DIF_EASY_D1             = 1
 DIF_NORMAL_D2           = 2
 DIF_HARD_D3             = 3

@@ -37,8 +37,7 @@
     MODULE nv
    ; TO USE THIS MODULE: dbs.SetupCode1Bank
 
-VISIBILITY_LIMIT_1      = 140                   ; First night step, beam length = limit + BEAM_EXTRA_D40.
-VISIBILITY_LIMIT_2      = 60                    ; Darkest night.
+VISIBILITY_LIMIT      = 60                      ; Darkest night (the only flashlight step), beam length = limit + BEAM_EXTRA_D40.
 VISIBILITY_LIMIT_OFF    = 255
 
 visibilityLimit         DW VISIBILITY_LIMIT_OFF ; Current visiblity level.
@@ -255,16 +254,6 @@ UploadPending
 ; Imput:
 ; - A: VISIBILITY_LIMIT_XXX
 LimitFredVisibility
-
-    PUSH AF
-    LD A, (jt.difLevel)
-    CP jt.DIF_HARD_D3
-    JR Z, .onHard
-    POP AF
-    RET
-
-.onHard
-    POP AF
 
     ; Switch on at once, no transition.
     LD (visibilityLimitDest), A

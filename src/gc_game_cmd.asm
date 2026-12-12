@@ -718,6 +718,12 @@ EnemyHitsFred
     RET Z                                       ; Exit if invincible.
 
     ; ##########################################
+    ; Is the night flashlight on? Fred is invincible then (without blinking), just kill the enemy.
+    LD A, (jt.nightInvincible)
+    OR A
+    RET NZ                                      ; Exit if night invincible.
+
+    ; ##########################################
     ; This is the first enemy hit.
     CALL jt.SetFredStateRip
     CALL jw.ResetWeapon
@@ -969,13 +975,17 @@ JoyWillEnable
     RET                                         ; ## END of the function ##
 
 ;----------------------------------------------------------;
-;                 NightLimitVisibility1                    ;
+;                    NightBrightens1                       ;
 ;----------------------------------------------------------;
-NightLimitVisibility1
+; The darkest night is over: the flashlight goes off (Fred can be killed again), but the tiles keep the night colors. Mirrors
+; #NightDarkens1, the flashlight is on only in the darkest phase, see #NightLimitVisibility2.
+NightBrightens1
 
     dbs.SetupCode1Bank
-    LD A, nv.VISIBILITY_LIMIT_1
-    CALL nv.LimitFredVisibility
+    CALL nv.LimitFredVisibilityOff
+
+    XOR A
+    LD (jt.nightInvincible), A                  ; Flashlight off: Fred can be killed again.
 
     CALL ti.LoadTilemapPaletteForNight1
 
@@ -997,8 +1007,11 @@ NightDarkens1
 NightLimitVisibility2
 
     dbs.SetupCode1Bank
-    LD A, nv.VISIBILITY_LIMIT_2
+    LD A, nv.VISIBILITY_LIMIT
     CALL nv.LimitFredVisibility
+
+    LD A, 1
+    LD (jt.nightInvincible), A                  ; Flashlight on: Fred is invincible.
 
     CALL ti.LoadTilemapPaletteForNight2
 
@@ -1011,6 +1024,8 @@ NightLimitVisibilityOffNow
 
     dbs.SetupCode1Bank
     CALL nv.LimitFredVisibilityOffNow
+    XOR A
+    LD (jt.nightInvincible), A                  ; Flashlight off: Fred can be killed again.
     CALL cw.Stop                                ; Leaving the game: no wave may run into the menu or the next level.
 
     CALL ti.LoadTilemapPaletteForDay
@@ -1024,6 +1039,8 @@ NightLimitVisibilityOff
 
     dbs.SetupCode1Bank
     CALL nv.LimitFredVisibilityOff
+    XOR A
+    LD (jt.nightInvincible), A                  ; Flashlight off: Fred can be killed again.
 
     CALL ti.LoadTilemapPaletteForDay
 
@@ -1093,7 +1110,7 @@ NightEnds
     ; palette containing colors for the darkest night.
     CALL btd.PrevTodPaletteAddr
 
-    CALL NightLimitVisibility1
+    CALL NightBrightens1
 
     RET                                         ; ## END of the function ##
 
