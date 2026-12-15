@@ -61,6 +61,8 @@ start
     CALL dbs.SetupCode1Bank
     CALL so.WriteToSd
 
+    CALL cf.ReadConfig                          ; fred.cfg, created with the defaults if missing.
+
     ; CALL dbs.SetupMusicCommonBank: CALL aml.MusicOff: CALL aml.PreloadIngameMusic ; set AY_MI_BANKS_40 to 3
     ; LD A, 3: LD (ll.currentLevel), A: CALL gc.LoadCurrentLevel
 
@@ -169,6 +171,8 @@ mainLoop
     INCLUDE "mml_menu_level.asm"
     INCLUDE "mms_menu_score.asm"
     INCLUDE "mmb_menu_about.asm"
+    INCLUDE "mmo_menu_setup.asm"
+    INCLUDE "cf_config.asm"
     INCLUDE "sc_score.asm"
     INCLUDE "pi_pickups.asm"
     INCLUDE "jl_fred_lives.asm"

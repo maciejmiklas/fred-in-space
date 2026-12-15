@@ -16,6 +16,7 @@ MS_MENU_MAIN_D11        = 11
 MS_MENU_MANUAL_D12      = 12
 MS_MENU_SCORE_D13       = 13
 MS_MENU_LEVEL_D14       = 14
+MS_MENU_SETUP_D15       = 15
 
 MS_GAME_OVER_D20        = 20
 MS_PAUSE_D30            = 30

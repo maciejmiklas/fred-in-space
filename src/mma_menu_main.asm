@@ -10,9 +10,10 @@
 GAME_VERSION_OFFSET     = 40*30                 ; Version is in the last line.
 
 EL_DIST                 = 40*3
-EL_SDIST                = 40*2
+EL_SDIST                = 40*1
 TOP_OFS                 = 40*5
 LOF                     = 7                     ; Menu entry offset from the left.
+EL_DIF_GAP              = 40*1                  ; DIFFICULTY has its value on a second line, SETUP is one row lower.
 
     STRUCT MENU
 TILE_OFFSET             DW                      ; Tile offset.
@@ -29,7 +30,8 @@ MENU_EL_SCORE           = 3                     ; HIGH SCORE
 MENU_EL_KEYS            = 4                     ; IN GAME KEYS
 MENU_EL_GAMEPLAY        = 5                     ; GAMEPLAY
 MENU_EL_DIFFICULTY      = 6                     ; DIFFICULTY
-MENU_EL_ABOUT           = 7                     ; MENU_EL_ABOUT
+MENU_EL_SETUP           = 7                     ; SETUP
+MENU_EL_ABOUT           = 8                     ; ABOUT
 
 MENU_EL_MIN             = MENU_EL_START
 MENU_EL_MAX             = MENU_EL_ABOUT
@@ -467,6 +469,14 @@ _JoyFire
     CALL _DifficultyUp
     RET
 .notDifficulty
+
+    ; ##########################################
+    ; Show setup
+    CP MENU_EL_SETUP
+    JR NZ, .notSetup
+    CALL mmo.LoadMenuSetup
+    RET
+.notSetup
 
     ; ##########################################
     ; Show about

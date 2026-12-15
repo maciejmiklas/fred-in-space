@@ -8,13 +8,12 @@
 ; Some documentation copied from https://wiki.specnext.dev
 
     ;DEFINE DEMO_MODE  1                          ; Demo release, level 1 -3.
-    DEFINE PARALEX 1                            ; Enable/disable parallex moving background
 
     IFDEF DEMO_MODE
-gameVersion             DB "V1.16 - DEMO"
+gameVersion             DB "V2.00 - DEMO"
 GAME_VERSION_SIZE       = 12
     ELSE
-gameVersion             DB "V1.16"
+gameVersion             DB "V2.00"
 GAME_VERSION_SIZE       = 5
     ENDIF 
 

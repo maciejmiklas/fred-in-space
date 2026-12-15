@@ -42,13 +42,15 @@ BAND_ABOVE_D7           = 7
     ENDM
 
 ROW_START_D5            = mma.TOP_OFS / 40
-ROW_DIF_VALUE_D22       = (mma.TOP_OFS + 5*mma.EL_DIST + mma.EL_SDIST) / 40
-ROW_ABOUT_D26           = (mma.TOP_OFS + 7*mma.EL_DIST) / 40
-ROW_RESTORE_D28         = ROW_ABOUT_D26 + 2     ; End of the band for ABOUT, the version line stays untouched.
+ROW_DIF_VALUE_D21       = (mma.TOP_OFS + 5*mma.EL_DIST + mma.EL_SDIST) / 40
+ROW_SETUP_D24           = (mma.TOP_OFS + 6*mma.EL_DIST + mma.EL_DIF_GAP) / 40
+ROW_ABOUT_D27           = (mma.TOP_OFS + 7*mma.EL_DIST + mma.EL_DIF_GAP) / 40
+ROW_RESTORE_D29         = ROW_ABOUT_D27 + 2     ; End of the band for ABOUT, the version line stays untouched.
 
     ASSERT ROW_START_D5 == 5
-    ASSERT ROW_DIF_VALUE_D22 == 22
-    ASSERT ROW_ABOUT_D26 == 26
+    ASSERT ROW_DIF_VALUE_D21 == 21
+    ASSERT ROW_SETUP_D24 == 24
+    ASSERT ROW_ABOUT_D27 == 27
 
 ; Band start line for each menu entry, indexed by #mma.menuPos - 1. The entry after the selected one ends its band.
 bandLine
@@ -57,10 +59,11 @@ bandLine
     _RowLine ROW_START_D5 + 2*3                 ; HIGH SCORES
     _RowLine ROW_START_D5 + 3*3                 ; CONTROLS
     _RowLine ROW_START_D5 + 4*3                 ; INSTRUCTIONS
-    _RowLine ROW_START_D5 + 5*3                 ; DIFFICULTY + EASY/NORMAL/HARD (ROW_DIF_VALUE_D22), they move together.
-    _RowLine ROW_ABOUT_D26                      ; ABOUT
+    _RowLine ROW_START_D5 + 5*3                 ; DIFFICULTY + EASY/NORMAL/HARD (ROW_DIF_VALUE_D21), they move together.
+    _RowLine ROW_SETUP_D24                      ; SETUP
+    _RowLine ROW_ABOUT_D27                      ; ABOUT
     ASSERT $ - bandLine == mma.MENU_EL_MAX
-    _RowLine ROW_RESTORE_D28                    ; End of ABOUT band.
+    _RowLine ROW_RESTORE_D29                    ; End of ABOUT band.
 
 copperOn                DB 0
 frameCnt                DB 0

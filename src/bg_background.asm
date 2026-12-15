@@ -21,6 +21,12 @@ GB_MOVE_SLOW_D2         = 2                     ; Slows down background movement
 ; It starts with 8 (Fred stands on the ground), counts down to 0, then rolls over to 255, and counts towards 0.
 UpdateBackgroundOnFredMove
 
+    ; Parallax switched off in SETUP: the background stays as with Fred on the ground (offset 0), also after a respawn
+    ; or a new level.
+    LD A, (cf.parallax)
+    OR A
+    JP Z, _MoveBackground                       ; A = 0.
+
     ; Divide the Fred's position by GB_MOVE_SLOW_D2 to slow down the movement of the background.
     LD A, (jpo.jetY)
     LD C, A

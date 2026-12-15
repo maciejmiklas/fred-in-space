@@ -183,7 +183,7 @@
 
     LD A, (ms.mainState)
 
-    ; Execute if main menu or level select menu is inactive.
+    ; Fred points at the entries in the main menu, level select, and setup.
     CP ms.MS_MENU_MAIN_D11
     JR NZ, .notMainMenu
     CALL mc.UpdateFrame                         ; Copper rainbow on the main menu text.
@@ -191,6 +191,9 @@
 .notMainMenu
 
     CP ms.MS_MENU_LEVEL_D14
+    JR Z, .executeMainMenu
+
+    CP ms.MS_MENU_SETUP_D15
     JR Z, .executeMainMenu
 
     JR .end
