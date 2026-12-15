@@ -3,6 +3,7 @@ v2.0
 - In the darkest part of the night, Fred has a flashlight: only the area around him and in front of him is visible, on all difficulty levels
 - While the flashlight is on, Fred is invincible
 - Shock wave effect when the rocket tank explodes, a grenade explodes, or Fred gets killed
+- Ring of sparks that grows from the exploding rocket tank or grenade
 - Water reflections on levels 4, 7 and 8: bands of light roll across the river, the lake and the sea
 - New SETUP menu: turn the parallax background, water effect, moving stars and shock wave on or off, and choose whether the laser sound is on at the start of a game (off by default; F still toggles it while playing). Settings are saved in fred.cfg
 - Exploding rocket tank destroys more enemies (10 instead of 5)

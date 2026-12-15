@@ -58,6 +58,8 @@ UseGrenade
     LD A, (jpo.jetY)
     ADD A, gc.FRED_CENTER_Y_D16
     LD B, A
+    LD HL, (jpo.jetX)
+    ADD HL, gc.FRED_CENTER_X_D8
     LD A, cw.SW_GRENADE_D1
     CALL gc.StartShockWave
     CALL _UpdateeGamebar

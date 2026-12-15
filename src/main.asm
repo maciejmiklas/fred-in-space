@@ -253,6 +253,7 @@ mainLoop
     INCLUDE "cw_copper_wave.asm"
     INCLUDE "cr_copper_reflection.asm"
     INCLUDE "cl_copper_list.asm"
+    INCLUDE "sr_shock_ring.asm"
     ASSERT $$ == dbs.CODE1_S6_D35
 
     ; ################ BANK  36 ################
