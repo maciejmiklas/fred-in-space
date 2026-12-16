@@ -800,9 +800,9 @@ spSpriteDMAProgramLength = $ - spSpriteDMAProgram
 ;----------------------------------------------------------;
 ;                sp.SetIdAndHideSprite                     ;
 ;----------------------------------------------------------;
-    MACRO sp.SetIdAndHideSprite
 ; Input:
 ;  - A: Sprite ID.
+    MACRO sp.SetIdAndHideSprite
 
     NEXTREG _SPR_REG_NR_H34, A                  ; Set the ID of the sprite for the following commands.
 
