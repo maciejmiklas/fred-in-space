@@ -72,6 +72,27 @@ lastState               DB 0                    ; Water shade written last, cr.W
 newState                DB 0
 palChange               DB 0                    ; 1 = this line gets a palette entry.
 
+; #_BuildRingList.
+RING_SEGMENT_D12        = 2 * (2 + 2 + 2)       ; 2x WAIT, MOVE $17, MOVE $31.
+RING_LIST_EXTRA_D6      = 2 + 2 + 2             ; WAIT, MOVE $17, HALT.
+COLUMN_LAST_D36         = 36                    ; WAIT column right of Layer 2: (320 - 32) / 8.
+    ; Two segments on lines that cross the inner circle, one above and below it.
+    ASSERT 2 * (2*cw.RING_SOLID_D54 - cw.RING_WIDTH_D24) * RING_SEGMENT_D12 + RING_LIST_EXTRA_D6 <= LIST_MAX
+    ASSERT (2*cw.RING_MAX_D96 - cw.RING_WIDTH_D24) * RING_SEGMENT_D12 + RING_LIST_EXTRA_D6 <= LIST_MAX
+ringShown               DB 0                    ; 1 = the Copper list moves NR $17 and NR $31.
+ringBase                DB 0                    ; NR $17 outside of the ring.
+ringShift               DB 0                    ; NR $17 in the ring.
+ringTileShift           DB 0                    ; NR $31 in the ring, it is 0 outside.
+ringTile                DB 0                    ; The same for the current line, see #_BuildRingList.
+ringColumn              DW 0                    ; Center column relative to raster column 0, see #_BuildRingList.
+ringLast                DB 0                    ; Last Layer 2 line of the ring.
+ringStep                DB 0                    ; Draw every, or every second line.
+ringDist                DB 0
+ringInner               DB 0
+ringOuterScale          DW 0                    ; 65535 / radius, see #_RingColumns.
+ringInnerScale          DW 0
+ringOuterCols           DW 0                    ; WAIT columns of the outer circle: right, left.
+
 ; sin(i * 2 * PI / 256) * 127, used by #cw and #cr.
 sinTable
     DB 0, 3, 6, 9, 12, 16, 19, 22, 25, 28, 31, 34, 37, 40, 43, 46
@@ -184,7 +205,20 @@ Build
     CALL NZ, cr.LoadColors
 .colorsOk
 
+    ; The ring replaces the bands and, while it runs, the water list.
+    LD A, (cw.active)
+    LD B, A
+    LD A, (cw.ringOn)
+    OR A
+    JR Z, .bands
+    LD A, B
+    OR A
+    JR Z, .bands
+    CALL _BuildRingList
+    JR .built
+.bands
     CALL _BuildList
+.built
     LD A, 1
     LD (listReady), A
 
@@ -313,6 +347,17 @@ _StopCopper
     NEXTREG _DC_REG_LA2_OFFS_H71, 0
     NEXTREG _DC_REG_TI_X_LSB_H30, 0
     NEXTREG _DC_REG_TI_X_MSB_H2F, 0
+
+    ; The ring moves the Y offset, put back the one from #bg._MoveBackground.
+    LD A, (ringShown)
+    OR A
+    JR Z, .ringDone
+    XOR A
+    LD (ringShown), A
+    CALL _BackgroundOffset
+    NEXTREG _DC_REG_L2_OFFSET_Y_H17, A
+    NEXTREG _DC_REG_TI_Y_H31, 0
+.ringDone
 
     ; The water colors as well, the Copper might have stopped on a darker or brighter band.
     LD A, (bp.copperPalette)
@@ -719,6 +764,339 @@ _OffsetToReg
     LD E, 1
 .positive
     LD D, A
+
+    RET                                         ; ## END of the function ##
+
+;----------------------------------------------------------;
+;                    _BackgroundOffset                     ;
+;----------------------------------------------------------;
+; Output:
+;  - A: Layer 2 Y offset, the same as NR $17 in #bg._MoveBackground.
+; Uses: B.
+_BackgroundOffset
+
+    LD A, (bg.bgOffset)
+    LD B, A
+    LD A, bg.GB_OFFSET_D6
+    SUB B
+
+    RET                                         ; ## END of the function ##
+
+;----------------------------------------------------------;
+;                      _BuildRingList                      ;
+;----------------------------------------------------------;
+; Moves Layer 2 and the tilemap up between the inner and the outer circle of the ring, see #cw.RING_xxx.
+_BuildRingList
+
+    LD A, 1
+    LD (ringShown), A
+
+    ; Inner circle, 0 = the ring is still a disk.
+    LD A, (cw.ringOuter)
+    LD E, A
+    CALL _RingScale
+    LD (ringOuterScale), HL
+    LD A, (cw.ringOuter)
+    SUB cw.RING_WIDTH_D24
+    JR NC, .innerOk
+    XOR A
+.innerOk
+    LD (ringInner), A
+    LD E, A
+    OR A
+    CALL NZ, _RingScale
+    LD (ringInnerScale), HL
+
+    LD B, 1
+    LD A, (cw.ringOuter)
+    CP cw.RING_SOLID_D54 + 1
+    JR C, .stepOk
+    INC B
+.stepOk
+    LD A, B
+    LD (ringStep), A
+
+    CALL _BackgroundOffset
+    LD (ringBase), A
+    LD B, A
+    LD A, (cw.amplitude)
+    SRL A
+    ADD A, B
+    LD (ringShift), A
+    LD A, (cw.amplitude)
+    SRL A
+    SRL A
+    LD (ringTileShift), A
+
+    ; One WAIT moves both layers. Layer 2 follows at once, but the tilemap reads its offset only once per tile, one tile ahead,
+    ; so its ring appears 16 pixels further right. Write 8 pixels early: then both are 8 pixels off, in opposite directions.
+    ; Plus 4 to round to the nearest WAIT column, and the left border is as wide as the top one is high.
+    LD HL, (cw.centerColumn)
+    ADD HL, 4 - L2_TOP_LINES_D32 - 8
+    LD (ringColumn), HL
+
+    ; First line = center - (radius - 1), not over the game bar.
+    LD A, (cw.ringOuter)
+    DEC A
+    LD E, A
+    LD A, (cw.centerLine)
+    LD D, A
+    SUB E
+    JR C, .clipTop
+    CP L2_TOP_LINES_D32
+    JR NC, .topOk
+.clipTop
+    LD A, L2_TOP_LINES_D32
+.topOk
+    LD C, A                                     ; C = Layer 2 line.
+
+    ; Last line = center + (radius - 1), max 255.
+    LD A, D
+    ADD A, E
+    JR NC, .bottomOk
+    LD A, 255
+.bottomOk
+    LD (ringLast), A
+
+    ; ##########################################
+    ; The game moves the background before this list runs, so set the offset the list was built for: the picture would tear
+    ; at the ring otherwise.
+    LD HL, copperList
+    LD (HL), COP_WAIT_LO_H80 : INC HL
+    LD (HL), 0 : INC HL
+    LD (HL), _DC_REG_L2_OFFSET_Y_H17 : INC HL
+    LD A, (ringBase)
+    LD (HL), A : INC HL
+
+.lineLoop
+    ; Distance from the center.
+    LD A, (cw.centerLine)
+    LD B, A
+    LD A, C
+    SUB B
+    JR NC, .distOk
+    NEG
+.distOk
+    LD (ringDist), A
+
+    ; The tilemap wraps around: do not show the game bar in the last lines.
+    LD A, (ringTileShift)
+    LD B, A
+    ADD A, C
+    LD A, B
+    JR NC, .tileOk
+    XOR A
+.tileOk
+    LD (ringTile), A
+
+    LD A, (cw.ringOuter)
+    LD DE, (ringOuterScale)
+    CALL _RingColumns
+    LD (ringOuterCols), DE
+
+    ; Does the line cross the inner circle?
+    LD A, (ringInner)
+    LD B, A
+    LD A, (ringDist)
+    CP B
+    JR NC, .oneSegment
+
+    ; Left and right part of the ring.
+    LD A, (ringInner)
+    LD DE, (ringInnerScale)
+    CALL _RingColumns
+    PUSH DE
+    LD E, D
+    LD A, (ringOuterCols + 1)
+    LD D, A
+    CALL _EmitRingSegment
+    POP DE
+    LD D, E
+    LD A, (ringOuterCols)
+    LD E, A
+    CALL _EmitRingSegment
+    JR .nextLine
+
+.oneSegment
+    LD DE, (ringOuterCols)
+    CALL _EmitRingSegment
+
+.nextLine
+    LD A, (ringStep)
+    ADD A, C
+    JR C, .linesDone
+    LD C, A
+    LD A, (ringLast)
+    CP C
+    JR NC, .lineLoop
+.linesDone
+
+    LD (HL), COP_HALT_HFF : INC HL
+    LD (HL), COP_HALT_HFF : INC HL
+
+    ; The whole list is one part.
+    LD DE, copperList
+    OR A
+    SBC HL, DE
+    LD B, H
+    LD C, L
+    XOR A
+    LD (partCount), A
+    CALL _AddPart
+
+    RET                                         ; ## END of the function ##
+
+;----------------------------------------------------------;
+;                        _RingScale                        ;
+;----------------------------------------------------------;
+; Input:
+;  - E: Radius, 1-255.
+; Output:
+;  - HL: 65535 / radius.
+; Uses: A, B.
+_RingScale
+
+    LD HL, $FFFF
+    XOR A                                       ; A = remainder.
+    LD B, 16
+.loop
+    ADD HL, HL
+    RLA
+    JR C, .subtract                             ; The remainder has 9 bits.
+    CP E
+    JR C, .next
+.subtract
+    SUB E
+    INC L
+.next
+    DJNZ .loop
+
+    RET                                         ; ## END of the function ##
+
+;----------------------------------------------------------;
+;                       _RingColumns                       ;
+;----------------------------------------------------------;
+; Input:
+;  - A:  Radius.
+;  - DE: 65535 / radius, see #_RingScale.
+;  - #ringDist: Distance from the center in lines, less than the radius.
+; Output:
+;  - D: WAIT column of the left edge.
+;  - E: WAIT column of the right edge.
+; Uses: A, B.
+_RingColumns
+
+    PUSH HL
+    LD B, A
+
+    ; Index in #cw.circle = distance * 256 / radius = distance * scale / 256.
+    LD A, (ringDist)
+    LD L, E
+    LD E, A
+    MUL D, E                                    ; DE = distance * scale high byte, less than 256.
+    LD H, E
+    LD D, A
+    LD E, L
+    MUL D, E
+    LD A, D
+    ADD A, H                                    ; A = index.
+
+    ; Half width = radius * circle[index] / 256.
+    LD HL, cw.circle
+    ADD HL, A
+    LD D, (HL)
+    LD E, B
+    MUL D, E
+    LD E, D
+    LD D, 0                                     ; DE = half width.
+
+    LD HL, (ringColumn)
+    ADD HL, DE
+    CALL _PixelToColumn
+    LD B, A
+
+    LD HL, (ringColumn)
+    OR A
+    SBC HL, DE
+    CALL _PixelToColumn
+    LD D, A
+    LD E, B
+
+    POP HL
+
+    RET                                         ; ## END of the function ##
+
+;----------------------------------------------------------;
+;                      _PixelToColumn                      ;
+;----------------------------------------------------------;
+; Input:
+;  - HL: Raster column in pixels, signed, less than 512.
+; Output:
+;  - A: WAIT column, 0-COLUMN_LAST_D36.
+; Uses: HL.
+_PixelToColumn
+
+    ; The left border belongs to the end of the previous raster line, the ring is cut off there.
+    BIT 7, H
+    JR Z, .positive
+    XOR A
+    RET
+.positive
+
+    SRL H
+    RR L                                        ; Now it fits into L.
+    LD A, L
+    SRL A
+    SRL A
+    CP COLUMN_LAST_D36 + 1
+    RET C
+    LD A, COLUMN_LAST_D36
+
+    RET                                         ; ## END of the function ##
+
+;----------------------------------------------------------;
+;                     _EmitRingSegment                     ;
+;----------------------------------------------------------;
+; Input:
+;  - C:  Layer 2 line.
+;  - D:  First WAIT column.
+;  - E:  WAIT column behind the segment.
+;  - HL: Copper list write position.
+; Output:
+;  - HL: Next write position.
+; Uses: A, B.
+_EmitRingSegment
+
+    LD A, D
+    CP E
+    RET Z                                       ; Too narrow, or outside of the screen.
+
+    LD A, C
+    SUB L2_TOP_LINES_D32
+    LD B, A                                     ; B = raster line.
+
+    LD A, D
+    ADD A, A
+    OR COP_WAIT_LO_H80
+    LD (HL), A : INC HL
+    LD (HL), B : INC HL
+    LD (HL), _DC_REG_L2_OFFSET_Y_H17 : INC HL
+    LD A, (ringShift)
+    LD (HL), A : INC HL
+    LD (HL), _DC_REG_TI_Y_H31 : INC HL
+    LD A, (ringTile)
+    LD (HL), A : INC HL
+
+    LD A, E
+    ADD A, A
+    OR COP_WAIT_LO_H80
+    LD (HL), A : INC HL
+    LD (HL), B : INC HL
+    LD (HL), _DC_REG_L2_OFFSET_Y_H17 : INC HL
+    LD A, (ringBase)
+    LD (HL), A : INC HL
+    LD (HL), _DC_REG_TI_Y_H31 : INC HL
+    LD (HL), 0 : INC HL
 
     RET                                         ; ## END of the function ##
 

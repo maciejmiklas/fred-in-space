@@ -1093,21 +1093,9 @@ StartShockWave
     PUSH AF
 
     dbs.SetupCode1Bank
-    PUSH HL
-    PUSH DE
     LD A, D
     LD B, E
     CALL cw.Start
-    POP DE
-    POP HL
-
-    ; Tank and grenade: a ring of sparks grows from the explosion.
-    LD A, D
-    CP cw.SW_RIP_D2
-    JR Z, .noRing
-    LD B, E
-    CALL sr.Start
-.noRing
 
     POP AF
     NEXTREG _MMU_REG_SLOT6_H56, A
@@ -1156,7 +1144,6 @@ CopperBuild
 
     dbs.SetupCode1Bank
     CALL cl.Build
-    CALL sr.Update
 
     POP AF
     NEXTREG _MMU_REG_SLOT6_H56, A

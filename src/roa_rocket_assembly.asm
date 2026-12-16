@@ -87,6 +87,12 @@ rocAssemblyX            DB 0
     LD A, (jpo.jetY)
     LD (ro.rocY), A
 
+    ; It falls above the rocket now, not where it was dropped from the sky. #gc.RocketTankHit needs the current position.
+    LD HL, 0
+    LD A, (rocAssemblyX)
+    LD L, A
+    LD (ro.rocX), HL
+
     ; ##########################################
     CALL gc.RocketElementDrop
 

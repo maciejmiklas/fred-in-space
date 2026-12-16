@@ -13,7 +13,7 @@
 ; Fred:                 00-09
 ; Fred's Weapon:        10-19
 ; Single Enemy:         20-39
-; Shock ring:           40-59, 68-79
+; Free:                 40-59, 68-79
 ; Enemy Formation:      60-67
 ; Rocket:               80-89
 ; Pickups:              90
