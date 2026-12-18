@@ -181,6 +181,8 @@ CopyFileName
 ; - B: F_OPEN_B_XXX
 _FileOpen
 
+    NEXTREG _MMU_REG_SLOT1_H51, _MMU_ROM_HFF    ; esxDOS needs the ROM, #lz maps its sample there for a frame.
+
     LD IX, fileNameBuf
     LD A, '*'                                   ; Default drive
     RST F_CMD_H08: DB F_OPEN_H9A

@@ -35,14 +35,6 @@
     LD A, (gid.joyDirection)
     LD (gid.joyPrevDirection), A
 
-    ; ##########################################
-    ; Handle fire released.
-    LD A, (gid.fireOffCnt)
-    CP gid.FIRE_RELEASED_D5
-    JR NZ, .fireNorReleased
-    CALL jw.FireReleased
-.fireNorReleased
-
     ENDM                                        ; ## END of the macro ##
 
 ;----------------------------------------------------------;
@@ -63,13 +55,6 @@ FredMovementInput
 
     XOR A
     LD (gid.joyDirection), A
-
-    LD A, (gid.fireOffCnt)
-    CP gid.FIRE_RELEASED_D5+1
-    JR Z, .afterFireOffCnt
-    INC A
-    LD (gid.fireOffCnt), A
-.afterFireOffCnt
 
     LD A, (jt.jetState)
     CP jt.FREDST_RIP_D103
@@ -535,9 +520,6 @@ _JoyDownRelease
 ;                         _Fire                            ;
 ;----------------------------------------------------------;
 _Fire
-
-    XOR A
-    LD (gid.fireOffCnt), A
 
     CALL jw.FirePress
 

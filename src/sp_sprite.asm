@@ -755,6 +755,7 @@ LoadSpritesFPGA
 ; More Info: https://wiki.specnext.dev/DMA
 spSpriteDMAProgram
     DB %1'00000'11                              ; WR6: Disable DMA (the last command will re-enable it).
+    DB %1'10000'11                              ; WR6 - reset, clears the prescaler left by #lz.
 
     ; WR0 - Direction, Operation, Port A Configuration:
     ;  - D2 = 1 -> Port A is a source, port B destination.

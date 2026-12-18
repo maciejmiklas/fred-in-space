@@ -6,6 +6,7 @@ v2.0
 - A ripple runs through the background and the platforms around the exploding rocket tank or grenade, like from a stone thrown into water
 - Water reflections on levels 4, 7 and 8: bands of light roll across the river, the lake and the sea
 - New SETUP menu: turn the parallax background, water effect, moving stars and shock wave on or off, and choose whether the laser sound is on at the start of a game (off by default; F still toggles it while playing). Settings are saved in fred.cfg
+- New laser sound
 - Exploding rocket tank destroys more enemies (10 instead of 5)
 - Fixed in-game music cycling into the menu songs, and into an empty song after the 40th one
 - Performance optimizations (background, platforms, stars, shots)

@@ -199,6 +199,7 @@ mainLoop
     MMU _RAM_SLOT7, dbs.ARR2_BANK_S7_D29
     ORG _RAM_SLOT7_STA_HE000
     INCLUDE "db2_data_arrays2.asm"
+    INCLUDE "lzd_laser_sound_data.asm"
     ASSERT $$ == dbs.ARR2_BANK_S7_D29
 
     ; ################ BANK 30 ################
@@ -253,6 +254,7 @@ mainLoop
     INCLUDE "cw_copper_wave.asm"
     INCLUDE "cr_copper_reflection.asm"
     INCLUDE "cl_copper_list.asm"
+    INCLUDE "lz_laser_sound.asm"
     ASSERT $$ == dbs.CODE1_S6_D35
 
     ; ################ BANK  36 ################

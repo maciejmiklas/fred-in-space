@@ -31,6 +31,7 @@ DEMO_LEVELS_D3          = 3
 ;  - 2: PS/2 mode (0 = keyboard, 1 = mouse) (exchanges the keyboard/mouse pins on the PS/2 connector) (0 after a PoR or Hard-reset)
 ;  -1-0: Audio chip mode (00 = YM, 01 = AY, 1X = Disabled)
 _GL_REG_PERIPHERAL2_H06 = $6 
+_GL_REG_PERIPHERAL3_H08 = $8                ; Bit 3 = enable the 8-bit DACs (#lz).
 
 _GL_REG_TURBO_H07       = $7                ; Bit 1-0 = Turbo (00 = 3.5MHz, 01 = 7MHz, 10 = 14MHz, 11 = 28Mhz)
 
@@ -313,6 +314,7 @@ _MMU_REG_SLOT4_H54      = $54                   ; $8000 - $9FFF
 _MMU_REG_SLOT5_H55      = $55                   ; $A000 - $BFFF
 _MMU_REG_SLOT6_H56      = $56                   ; $C000 - $DFFF
 _MMU_REG_SLOT7_H57      = $57                   ; $E000 = $FFFF
+_MMU_ROM_HFF             = $FF                   ; Slot 0 or 1 value for the ROM.
 
 ;----------------------------------------------------------;
 ;                        Sprites                           ;

@@ -1120,6 +1120,7 @@ NightVisibilityFrameEnd
     dbs.SetupCode1Bank
     CALL cl.FrameEnd
     CALL nv.UploadPending
+    CALL lz.FrameEnd                            ; After the uploads, they use the DMA too.
     CALL cl.LoopStart                           ; The main loop starts its next pass now.
 
     POP AF

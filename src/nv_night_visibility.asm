@@ -108,6 +108,7 @@ copperList              DS COPPER_RAM_D2048
 ; DMA program: copy #copperList (memory, incrementing) into I/O port $253B (fixed), currently selected NR is $60.
 dmaCopper
     DB %1'00000'11                              ; WR6 - disable DMA.
+    DB %1'10000'11                              ; WR6 - reset, clears the prescaler left by #lz.
     DB %0'11'11'1'01                            ; WR0 - append length + port A address, A->B.
     DW copperList                               ; WR0 par 1&2 - port A start address.
 dmaLength

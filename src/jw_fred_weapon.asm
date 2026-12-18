@@ -23,12 +23,9 @@ fireDelay               DB JM_FIRE_DELAY_MAX_D15
 
 STATE_SHOT_DIR_BIT      = 5                     ; Bit for #SPR.STATE, 1 - shot moves right, 0 - shot moves left.
 
-fireFxDelayCnt          DB 0
-fireFxDelay             DB FIRE_FX_DELAY_INIT_D2
-FIRE_FX_DELAY_INIT_D2   = 2
-FIRE_FX_DELAY_SND2_D5   = 5                     ; When delay reaches this value play #af.FX_FIRE2.
 
 fireFxOn                DB 0
+laserPending            DB 0                    ; 1 = #lz.FrameEnd starts the laser sample.
 FIRE_FX_ON_D1            = 1
 FIRE_FX_OFF_D0           = 0
 
@@ -66,32 +63,9 @@ RANGE_HARD_D20          = 20
     OR A                                        ; Same as: CP FIRE_FX_OFF_D0
     JR Z, .end
 
-    ; Play FX every few game loops.
-    LD A, (fireFxDelayCnt)
-    OR A                                        ; Same as CP 0, but faster.
-    JR NZ, .decFireFxCnt
-
-    ; The delay counter is done, reset it, and play FX.
-    LD A, (fireFxDelay)
-    LD (fireFxDelayCnt), A
-
-    ; Start playing different FX when the weapon fires at max speed.
-    CP FIRE_FX_DELAY_SND2_D5
-    JR NC, .newSound
-    LD A, af.FX_FIRE1
-    JR .afterNewSound
-.newSound
-    LD A, af.FX_FIRE2
-.afterNewSound
-
-    dbs.SetupAyFxsBank
-    CALL af.AfxPlay
-
-    JR .afterFireFx
-.decFireFxCnt
-    DEC A
-    LD (fireFxDelayCnt), A
-.afterFireFx
+    ; Every shot plays the laser sample of the original game, #lz plays it below the screen, at most every 4th frame.
+    LD A, 1
+    LD (laserPending), A
 
 .end
     ENDM                                        ; ## END of the macro ##
@@ -119,14 +93,11 @@ FlipFireFx
 ResetWeapon
 
     XOR A
-    LD (fireFxDelayCnt), A
+    LD (laserPending), A
     LD (fireDelayCnt), A
 
     LD A, JM_FIRE_DELAY_MAX_D15
     LD (fireDelay), A
-
-    LD A, FIRE_FX_DELAY_INIT_D2
-    LD (fireFxDelay), A
 
     LD A, (jt.difLevel)
     CP jt.DIF_EASY_D1
@@ -160,12 +131,6 @@ FireSpeedUp
 
     XOR A
     LD (fireDelayCnt), A
-
-    ; ##########################################
-    ; Slow down FX, yes slow down! Fire speed increases quickly, buy sound should not be that fast (it's anoying).
-    LD A, (fireFxDelay)
-    INC A
-    LD (fireFxDelay), A
 
     RET                                         ; ## END of the function ##
 
@@ -449,17 +414,6 @@ AnimateShots
 
     RET                                         ; ## END of the function ##
 
-
-;----------------------------------------------------------;
-;                       FireReleased                       ;
-;----------------------------------------------------------;
-FireReleased
-
-    ; Reset Fire-Fx delay, so that FX plays immediately after the fire has been pressed again.
-    XOR A
-    LD (fireFxDelayCnt), A
-
-    RET                                         ; ## END of the function ##
 
 ;----------------------------------------------------------;
 ;                       FirePress                          ;
