@@ -10,6 +10,7 @@ v2.0
 - Exploding rocket tank destroys more enemies (10 instead of 5)
 - Fixed in-game music cycling into the menu songs, and into an empty song after the 40th one
 - Performance optimizations (background, platforms, stars, shots)
+- Rocket element/fuel drop delay decreased fom 15s to 10s
 
 v1.16
 - Improved compatibility with Calm Commander
