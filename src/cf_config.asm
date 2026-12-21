@@ -20,6 +20,8 @@ water                   DB CF_ON_D1             ; Water reflection on levels wit
 stars                   DB CF_ON_D1             ; The stars move up and down with Fred.
 wave                    DB CF_ON_D1             ; Shock wave when Fred dies, or a grenade or the rocket tank explodes (#cw).
 laser                   DB CF_OFF_D0            ; Laser sound at the start of a game, F switches it during the game (#jw.fireFxOn).
+tiles                   DB CF_ON_D1             ; Tilemap animation in levels (#ta).
+background              DB CF_ON_D1             ; Background image in levels, black when off (#bm.ClearImageData).
 CONFIG_BYTES            = $ - configStart
 
 fileName                DB "fred.cfg",0

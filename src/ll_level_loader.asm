@@ -92,6 +92,9 @@ tilePaletteStarsAddr    DW 0
 
     PUSH DE
     CALL ar.LoadBgImageFile
+    LD A, (cf.background)
+    OR A                                        ; Same as CP 0, but faster.
+    CALL Z, bm.ClearImageData                   ; Background switched off in SETUP: black instead of the image.
     POP DE
 
     ; ##########################################

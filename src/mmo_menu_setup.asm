@@ -10,20 +10,24 @@
     MODULE mmo
 
 EL_PARALLAX_D1          = 1
-EL_WATER_D2             = 2
-EL_STARS_D3             = 3
-EL_WAVE_D4              = 4
-EL_LASER_D5             = 5
-EL_BACK_D6              = 6
+EL_BACKGROUND_D2        = 2
+EL_WATER_D3             = 3
+EL_STARS_D4             = 4
+EL_WAVE_D5              = 5
+EL_TILES_D6             = 6
+EL_LASER_D7             = 7
+EL_BACK_D8              = 8
 EL_MIN                  = EL_PARALLAX_D1
-EL_MAX                  = EL_BACK_D6
-OPTIONS_D5              = 5                     ; Entries with ON/OFF, before BACK.
+EL_MAX                  = EL_BACK_D8
+OPTIONS_D7              = 7                     ; Entries with ON/OFF, before BACK.
 
 ROW_TITLE_D5            = 5
 ROW_PARALLAX_D9         = 9
-ROW_WATER_D12           = 12
+ROW_BACKGROUND_D11      = 11
+ROW_WATER_D13           = 13
 ROW_STARS_D15           = 15
-ROW_WAVE_D18            = 18
+ROW_WAVE_D17            = 17
+ROW_TILES_D19           = 19
 ROW_LASER_D21           = 21
 ROW_BACK_D24            = 24
 COLS_D40                = 40                    ; Tiles per row.
@@ -43,9 +47,11 @@ title
 
 entries
     mma.MENU {ROW_PARALLAX_D9*COLS_D40+COL_LABEL_D8, textParallax, 8, JET_X_VALUE_D232, (ROW_PARALLAX_D9-1)*8}
-    mma.MENU {ROW_WATER_D12*COLS_D40+COL_LABEL_D8, textWater, 12, JET_X_VALUE_D232, (ROW_WATER_D12-1)*8}
+    mma.MENU {ROW_BACKGROUND_D11*COLS_D40+COL_LABEL_D8, textBackground, 10, JET_X_VALUE_D232, (ROW_BACKGROUND_D11-1)*8}
+    mma.MENU {ROW_WATER_D13*COLS_D40+COL_LABEL_D8, textWater, 12, JET_X_VALUE_D232, (ROW_WATER_D13-1)*8}
     mma.MENU {ROW_STARS_D15*COLS_D40+COL_LABEL_D8, textStars, 12, JET_X_VALUE_D232, (ROW_STARS_D15-1)*8}
-    mma.MENU {ROW_WAVE_D18*COLS_D40+COL_LABEL_D8, textWave, 10, JET_X_VALUE_D232, (ROW_WAVE_D18-1)*8}
+    mma.MENU {ROW_WAVE_D17*COLS_D40+COL_LABEL_D8, textWave, 10, JET_X_VALUE_D232, (ROW_WAVE_D17-1)*8}
+    mma.MENU {ROW_TILES_D19*COLS_D40+COL_LABEL_D8, textTiles, 14, JET_X_VALUE_D232, (ROW_TILES_D19-1)*8}
     mma.MENU {ROW_LASER_D21*COLS_D40+COL_LABEL_D8, textLaser, 11, JET_X_VALUE_D232, (ROW_LASER_D21-1)*8}
     mma.MENU {ROW_BACK_D24*COLS_D40+COL_LABEL_D8, textBack, 6, JET_X_BACK_D120, (ROW_BACK_D24-1)*8}
     ASSERT ($ - entries) / mma.MENU == EL_MAX
@@ -53,17 +59,21 @@ entries
 ; Per option: tile offset of its ON/OFF value, pointer to its flag in #cf.
 values
     DW ROW_PARALLAX_D9*COLS_D40+COL_VALUE_D25, cf.parallax
-    DW ROW_WATER_D12*COLS_D40+COL_VALUE_D25, cf.water
+    DW ROW_BACKGROUND_D11*COLS_D40+COL_VALUE_D25, cf.background
+    DW ROW_WATER_D13*COLS_D40+COL_VALUE_D25, cf.water
     DW ROW_STARS_D15*COLS_D40+COL_VALUE_D25, cf.stars
-    DW ROW_WAVE_D18*COLS_D40+COL_VALUE_D25, cf.wave
+    DW ROW_WAVE_D17*COLS_D40+COL_VALUE_D25, cf.wave
+    DW ROW_TILES_D19*COLS_D40+COL_VALUE_D25, cf.tiles
     DW ROW_LASER_D21*COLS_D40+COL_VALUE_D25, cf.laser
-    ASSERT ($ - values) / 4 == OPTIONS_D5
+    ASSERT ($ - values) / 4 == OPTIONS_D7
 
 textTitle               DB "SETUP"
 textParallax            DB "PARALLAX"
+textBackground          DB "BACKGROUND"
 textWater               DB "WATER EFFECT"
 textStars               DB "MOVING STARS"
 textWave                DB "SHOCK WAVE"
+textTiles               DB "TILE ANIMATION"
 textLaser               DB "LASER SOUND"
 textBack                DB "BACK ",ti.TX_IDX_ENTER
 textOn                  DB "ON "
@@ -186,7 +196,7 @@ _PrintEntry
 _PrintValues
 
     LD IX, values
-    LD B, OPTIONS_D5
+    LD B, OPTIONS_D7
 .valueLoop
     PUSH BC
 
@@ -290,7 +300,7 @@ _JoyDown
 _JoyFire
 
     LD A, (menuPos)
-    CP EL_BACK_D6
+    CP EL_BACK_D8
     JR Z, .back
 
     CALL _Switch
@@ -309,7 +319,7 @@ _JoyFire
 _Switch
 
     LD A, (menuPos)
-    CP EL_BACK_D6
+    CP EL_BACK_D8
     RET Z
 
     ; HL = flag of the option: values + (menuPos - 1) * 4 + 2.
