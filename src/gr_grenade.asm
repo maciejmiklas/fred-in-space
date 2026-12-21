@@ -7,7 +7,7 @@
 ;----------------------------------------------------------;
     MODULE gr
 
-grenadeCount            DB 0
+grenadeCount            DB 10
 
 GRENADE_ICON_CHAR       = 'G'
 GRENADE_ICON_TI_POS     = 19
