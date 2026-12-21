@@ -27,9 +27,11 @@ DEPLOY_SIDE_RND_H30     = $30
 
 thiefRespawnDelayCnt    DB 0
 
-; Repown delay in seconds, MUST me be > RO_DROP_NEXT_D20 (theif respown resets #dropNextDelay)
-RESPAWN_DELAY_D25       = 25
-RESPAWN_DEPLOYING_D20   = 21
+; Respawn delays in seconds. They count only while the game waits to drop the next tank, with 7 s drops the thief comes 2-3
+; times per level. RESPAWN_DEPLOYING_D11 MUST be > roa.RO_DROP_NEXT_D7: the thief resets #roa.dropNextDelay, so with a
+; shorter delay the tanks stop dropping.
+RESPAWN_DELAY_D15       = 15
+RESPAWN_DEPLOYING_D11   = 11
 
 MIN_FUEL_LEVEL_D6       = 6
 
@@ -181,7 +183,7 @@ RespawnFuelThief
 
     ; ##########################################
     ; Deploying starts few loops before running, and it's used to play sound before thief starts running.
-    CP RESPAWN_DEPLOYING_D20
+    CP RESPAWN_DEPLOYING_D11
     JR NZ, .afterRespawn
 
     LD A, TS_DEPLOYING_D2
@@ -195,7 +197,7 @@ RespawnFuelThief
     ; Respawn thief.
 
     LD A, (thiefRespawnDelayCnt)
-    CP RESPAWN_DELAY_D25
+    CP RESPAWN_DELAY_D15
     RET NZ
 
     LD A, TS_RUNS_EMPTY_D30

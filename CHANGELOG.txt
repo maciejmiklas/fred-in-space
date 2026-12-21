@@ -10,7 +10,8 @@ v2.0
 - Exploding rocket tank destroys more enemies (10 instead of 5)
 - Fixed in-game music cycling into the menu songs, and into an empty song after the 40th one
 - Performance optimizations (background, platforms, stars, shots)
-- Rocket element/fuel drop delay decreased fom 15s to 10s
+- Rocket element/fuel drop delay decreased from 15s to 7s
+- The fuel thief appears 2-3 times per level (from level 4)
 - Fixed BREAK (SHIFT + SPACE) throwing grenades while exiting the game
 - Fixed the laser beam on level 10 changing into a chain-like shape in flight
 

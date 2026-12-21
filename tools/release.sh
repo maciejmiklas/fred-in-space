@@ -2,13 +2,15 @@
 # Builds the full game and the demo, and packs each into its own zip in the release folder:
 #   release/FredInSpace-V2.00.zip
 #   release/FredInSpace-V2.00-demo.zip
+# Inside, the game is in "Fred In Space/Fred In Space.nex" (demo: "Fred In Space Demo/Fred In Space.nex").
 #
 # The version comes from gameVersion in src/_constants.asm. DEMO_MODE is passed on the command line, so leave it commented
 # out there. Existing zips of the same version are replaced, but only after both builds succeeded.
 
 PRJ=$(cd "$(dirname "$0")/.." && pwd) || exit 1
 CONST=src/_constants.asm
-NAME=FredInSpace                        # Name of the nex file, and prefix of the zips and the folders inside them.
+NAME=FredInSpace                        # Name of the built nex file, and prefix of the zips.
+GAME="Fred In Space"                    # Name of the folder and the nex file inside the zips.
 RELEASE=release
 
 fail() {
@@ -39,9 +41,9 @@ trap 'rm -rf "$TMP"' EXIT
 #  $1: zip name without extension
 #  $2: "demo" or "full"
 pack() {
-  local zip=$1 variant=$2 folder=$NAME defines=()
+  local zip=$1 variant=$2 folder=$GAME defines=()
   if [ "$variant" = demo ]; then
-    folder=$NAME-demo                   # Own folder, so the demo can sit next to the full game on the SD card.
+    folder="$GAME Demo"                 # Own folder, so the demo can sit next to the full game on the SD card.
     defines=(-DDEMO_MODE=1)
   fi
   local dir=$TMP/$variant/$folder
@@ -52,7 +54,7 @@ pack() {
     cat "$TMP/$variant.log" >&2
     fail "Build failed"
   }
-  mv "$TMP/$variant/$NAME.nex" "$dir/" || exit 1
+  mv "$TMP/$variant/$NAME.nex" "$dir/$GAME.nex" || exit 1
 
   cp -R assets "$dir/" || exit 1
   cp CHANGELOG.txt LICENSE.txt "$dir/" || exit 1
