@@ -12,6 +12,7 @@ PAUSE_TIME_D10          = 10
 ; DMA Program to copy RAM from #dmaPortAAddress to #dmaPortBAddress, size is given by: dmaTransferLength
 dmaProgram
     DB %1'00000'11                              ; WR6 - disable DMA.
+    DB %1'10000'11                              ; WR6 - reset, clears the prescaler left by #lz.
 
     DB %0'11'11'1'01                            ; WR0 - append length + port A address, A->B
 dmaPortAAddress

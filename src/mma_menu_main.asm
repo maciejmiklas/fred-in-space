@@ -10,9 +10,10 @@
 GAME_VERSION_OFFSET     = 40*30                 ; Version is in the last line.
 
 EL_DIST                 = 40*3
-EL_SDIST                = 40*2
+EL_SDIST                = 40*1
 TOP_OFS                 = 40*5
 LOF                     = 7                     ; Menu entry offset from the left.
+EL_DIF_GAP              = 40*1                  ; DIFFICULTY has its value on a second line, SETUP is one row lower.
 
     STRUCT MENU
 TILE_OFFSET             DW                      ; Tile offset.
@@ -29,7 +30,8 @@ MENU_EL_SCORE           = 3                     ; HIGH SCORE
 MENU_EL_KEYS            = 4                     ; IN GAME KEYS
 MENU_EL_GAMEPLAY        = 5                     ; GAMEPLAY
 MENU_EL_DIFFICULTY      = 6                     ; DIFFICULTY
-MENU_EL_ABOUT           = 7                     ; MENU_EL_ABOUT
+MENU_EL_SETUP           = 7                     ; SETUP
+MENU_EL_ABOUT           = 8                     ; ABOUT
 
 MENU_EL_MIN             = MENU_EL_START
 MENU_EL_MAX             = MENU_EL_ABOUT
@@ -52,6 +54,8 @@ LoadMainMenu
 ;                    SwitchToMainMenu                      ;
 ;----------------------------------------------------------;
 SwitchToMainMenu
+
+    CALL mc.Stop
 
     dbs.SetupCodeMusicBank
     CALL aml.MusicOff
@@ -122,6 +126,10 @@ SwitchToMainMenu
     CALL _UpdateFredPostion
     CALL js.UpdateFredSpritePositionRotation
     CALL js.ShowFredSprite
+
+    ; ##########################################
+    ; Rainbow on the menu text.
+    CALL mc.Start
 
     ; ##########################################
     ; Music on
@@ -409,6 +417,9 @@ _JoyDown
 ;----------------------------------------------------------;
 _JoyFire
 
+    ; Each action below either leaves the main menu or reloads palettes, so the Copper has to stop first.
+    CALL mc.Stop
+
     LD A, (menuPos)
 
     ; ##########################################
@@ -460,6 +471,14 @@ _JoyFire
 .notDifficulty
 
     ; ##########################################
+    ; Show setup
+    CP MENU_EL_SETUP
+    JR NZ, .notSetup
+    CALL mmo.LoadMenuSetup
+    RET
+.notSetup
+
+    ; ##########################################
     ; Show about
     CP MENU_EL_ABOUT
     JR NZ, .notAbout
@@ -469,6 +488,7 @@ _JoyFire
 
     ; ##########################################
     ; Wrong key hit, play sound
+    CALL mc.Start
     _AFX af.FX_JET_KILL
 
     RET                                         ; ## END of the function ##
@@ -515,6 +535,18 @@ _DifficultyDown
 ;                   _SetupDifficulty                       ;
 ;----------------------------------------------------------;
 _SetupDifficulty
+
+    ; Loading the new background reloads palettes, the Copper must not touch palette registers meanwhile.
+    CALL mc.Stop
+    CALL _LoadDifficultyMenu
+    CALL mc.Start
+
+    RET                                         ; ## END of the function ##
+
+;----------------------------------------------------------;
+;                  _LoadDifficultyMenu                     ;
+;----------------------------------------------------------;
+_LoadDifficultyMenu
     CALL gc.DifficultyChange
 
     LD A, js.SDB_T_KO

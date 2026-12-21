@@ -94,7 +94,7 @@ NextInGameMusicBank
 
     LD A, (ingameMusicBank)
     INC A
-    CP AY_MIBIN_S7_EN_D129+1
+    CP AY_MIBIN_S7_EN_D129                     ; Only 40 banks are preloaded: 89-128.
     JR NZ, .afterBankInc
     LD A, AY_MIBIN_S7_ST_D89
 .afterBankInc

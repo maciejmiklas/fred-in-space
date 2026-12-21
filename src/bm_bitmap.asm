@@ -124,10 +124,41 @@ HideImageFade
     RET                                         ; ## END of the function ##
 
 ;----------------------------------------------------------;
+;                      ClearImageData                      ;
+;----------------------------------------------------------;
+; Fills the image in temp RAM (the source for #CopyImageData and #ReplaceImageLine) with black. Used when the background is
+; switched off in SETUP.
+ClearImageData
+
+    LD E, dbs.BMA_ST_BANK_S6_D73
+    JR _FillImageBlack
+
+    RET                                         ; ## END of the function ##
+
+;----------------------------------------------------------;
 ;                         HideImage                        ;
 ;----------------------------------------------------------;
 ; Copies 10x bank with black color over displayed image.
 HideImage
+
+    LD E, dbs.BMB_ST_BANK_S7_D18                ; Destination bank where layer 2 image is expected. See "NEXTREG _DC_REG_L2_BANK_H12 ....".
+    JR _FillImageBlack
+
+    RET                                         ; ## END of the function ##
+
+;----------------------------------------------------------;
+;----------------------------------------------------------;
+;                   PRIVATE FUNCTIONS                      ;
+;----------------------------------------------------------;
+;----------------------------------------------------------;
+
+;----------------------------------------------------------;
+;                     _FillImageBlack                      ;
+;----------------------------------------------------------;
+; Copies 10x bank with black color over an image.
+; Input:
+;  - E: First bank of the image.
+_FillImageBlack
 
     dbs.SetupEmptyImageBank
 
@@ -137,13 +168,12 @@ HideImage
     NEXTREG _DC_REG_L2_OFFSET_Y_H17, A
 
     ; ##########################################
-    ; We will copy 10x full bank, from slot 6 to slot 7
-    LD DE, _BANK_BYTES_D8192 : LD (ut.dmaTransferSize), DE
-    LD DE, _RAM_SLOT6_STA_HC000 : LD (ut.dmaPortAAddress), DE
-    LD DE, _RAM_SLOT7_STA_HE000 : LD (ut.dmaPortBAddress), DE
-    
+    ; We will copy 10x full bank, from slot 6 to slot 7. HL, because E holds the destination bank.
+    LD HL, _BANK_BYTES_D8192 : LD (ut.dmaTransferSize), HL
+    LD HL, _RAM_SLOT6_STA_HC000 : LD (ut.dmaPortAAddress), HL
+    LD HL, _RAM_SLOT7_STA_HE000 : LD (ut.dmaPortBAddress), HL
+
     LD D, dbs.EMPTY_IMG_S6_D85                  ; Bank containing just black color.
-    LD E, dbs.BMB_ST_BANK_S7_D18                ; Destination bank where layer 2 image is expected. See "NEXTREG _DC_REG_L2_BANK_H12 ....".
 
     NEXTREG _DC_REG_L2_BANK_H12, BM_16KBANK_D9 ; Layer 2 image (background) starts at 16k-bank 9 (default).
    
@@ -198,14 +228,12 @@ HideImageLine
     ; ##########################################
     ; Iterate over each picture line in the current bank. Each bank has 8*1024/256=32 lines.
 
-    LD C, _BANK_BYTES_D8192/_BM_YRES_D256       ; 8*1024/256=32
-.linesLoop
-    LD (HL), _COL_BLACK_D0
+    ; Unrolled for speed, this runs whenever the background moves.
+    LD C, _COL_BLACK_D0
+    REPT _BANK_BYTES_D8192/_BM_YRES_D256        ; 8*1024/256=32
+    LD (HL), C
     INC H                                       ; Move HL to the next pixel to the right by adding 256 pixels.
-
-    ; Lines loop
-    DEC C
-    JR NZ, .linesLoop
+    ENDR
 
     DJNZ .bankLoop
 
@@ -242,8 +270,6 @@ ReplaceImageLine
     ; ##########################################
     ; Copy line from source to destination image.  Iterate over each picture line's pixel in current bank. Each bank has 8*1024/256=32 lines.
 
-    LD C, _BANK_BYTES_D8192/_BM_YRES_D256       ; 8*1024/256=32
-
     LD HL, _RAM_SLOT6_STA_HC000
     ADD HL, DE                                  ; Move DE from the beginning of the bank to the current pixel.
 
@@ -252,27 +278,20 @@ ReplaceImageLine
     ADD IY, DE
     LD DE, IY
 
-.linesLoop
-
-    ; Copy a pixel from the source image into A.
-    LD A, (HL)
-
-    ; Copy pixel value from A into the destination image.
-    LD (DE), A
-
-    ; Move HL and DE to the next pixel to the right by adding 256 pixels.
-    INC H
+    ; Unrolled for speed, this runs whenever the background moves.
+    REPT _BANK_BYTES_D8192/_BM_YRES_D256        ; 8*1024/256=32
+    LD A, (HL)                                  ; Copy a pixel from the source image into A.
+    LD (DE), A                                  ; Copy pixel value from A into the destination image.
+    INC H                                       ; Move HL and DE to the next pixel to the right by adding 256 pixels.
     INC D
-
-    DEC C
-    JR NZ, .linesLoop
+    ENDR
 
     ; ##########################################
     ; Loop from 0 to dbs.BM_BANKS_D10 - 1
     INC B
     LD A, B
     CP dbs.BM_BANKS_D10
-    JR NZ, .bankLoop
+    JP NZ, .bankLoop
 
     RET                                         ; ## END of the function ##
 

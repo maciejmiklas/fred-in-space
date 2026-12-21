@@ -83,202 +83,96 @@ starsMode               DB STARSM_HIDE
 ;----------------------------------------------------------;
 
 ;----------------------------------------------------------;
-;                     _CanShowStar                         ;
+;                      _StarVisibleE                       ;
 ;----------------------------------------------------------;
-; Input 
-;  - B:  Star y-postion to be checked.
-;  - IY: Points to the current max y postion for the star.
-; Return:
-;  - YES: Z is reset (JP Z).
-;  - NO:  Z is set (JP NZ).
-    MACRO _CanShowStar
-
-    LD A, (IY)                                  ; Load into A max star y-postion
-
-    ; A holds max star y-position and B current
-    CP B
-    JR C, .maxBelowCurrent                      ; Jump if the max position (A) is below the current (B).
-
-.allowed
-    _YES
-    JR .end
-
-.maxBelowCurrent
-
-    ; Stars could be behind the building, in which case it should be hidden, but it's also possible that the star is
-    ; below the building (basement?) in the picture that rolls over to the top of the screen. In this case, the star should be visible.
-    LD A, (bg.bgOffset)                         ; The background image moves down, releasing more room for stars.
-    LD C, A
-    LD A, _SC_RESY1_D255
-    SUB C
-
-    CP B
-    JR NC, .notAllowed2                         ; Jump if the max position (A) is below the current (B).
-    _YES
-    JR .end
-
-.notAllowed2
-    _NO
-
-.end
-    ENDM                                        ; ## END of the macro ##
-
-;----------------------------------------------------------;
-;                      _GetStarColor                       ;
-;----------------------------------------------------------;
+; A star is painted unless it is behind the background image. It's visible when it's above the image (Y <= max Y of its column), or
+; when it's below the image that rolled over to the top of the screen (Y > 255 - #bg.bgOffset).
 ; Input:
-;  - HL: Points to the source pixel from stars column.
+;  - E:   star y-position to check.
+;  - C:   max y-position for the current column.
+;  - IXH: 255 - #bg.bgOffset.
+; Return: jumps to "hidden" when the star is behind the image, otherwise continues.
+; Modifies: A
+    MACRO _StarVisibleE hidden
+
+    LD A, C
+    CP E
+    JR NC, .visible                             ; Jump if max Y >= star Y.
+
+    LD A, IXH
+    CP E
+    JR NC, hidden                               ; Jump if 255 - #bg.bgOffset >= star Y.
+.visible
+
+    ENDM                                        ; ## END of the macro ##
+
+;----------------------------------------------------------;
+;                      _StarsMoveLoop                      ;
+;----------------------------------------------------------;
+; Moves each star in the column by one pixel (op: INC for down, DEC for up), hides it on the old position and paints it on the new one.
+; When the old position is behind the image, the star is moved but neither hidden nor painted.
+; Input:
+;  - HL:  first star in the column, each star has two bytes: Y and color.
+;  - B:   number of stars in the column.
+;  - D:   high byte of the column address in slot 6, the low byte (E) is the star's Y.
+;  - C:   max y-position for the column.
+;  - IXH: 255 - #bg.bgOffset.
+;  - IXL: color offset in the Layer 2 palette.
 ; Return:
-;  A: contains next star color.
-; Modifies: A, B, C, DE
-    MACRO _GetStarColor
+;  - HL:  points after the last star of the column.
+    MACRO _StarsMoveLoop op
 
-    LD DE, HL                                   ; DE points to the star position in the column.
-    INC DE                                      ; DE points to the color info.
+.loop
+    LD A, (HL)
+    LD E, A                                     ; E contains the old star position.
+    op A
+    LD (HL), A                                  ; Store new star position.
 
-    ; DE points to the color offset from #starsPalAddr. Now, we have to move it to the offset in the layer two palette.
-    ; #btd.palColors points right after the colors registered for the image.
-    LD A, (DE)
-    LD B, A
+    _StarVisibleE .next                         ; Skip this star if the old position is behind the image.
 
-    LD A, (starsPalOffset)
-    LD C, A
+    XOR A                                       ; ST_PAL_TRANSP_D0
+    LD (DE), A                                  ; Hide star on the old position.
 
-    LD A, (btd.palColors)
-    ADD B
-    ADD C
+    LD E, (HL)                                  ; E contains the new star position.
+    _StarVisibleE .next
 
+    INC HL                                      ; Color info.
+    LD A, (HL)
+    ADD A, IXL
+    LD (DE), A                                  ; Paint star on the new position.
+    INC HL                                      ; Next star.
+    DJNZ .loop
+    JR .end
+
+.next
+    INC HL
+    INC HL
+    DJNZ .loop
 .end
     ENDM                                        ; ## END of the macro ##
 
 ;----------------------------------------------------------;
-;                _MoveAndRenderStarColumn                  ;
+;                      _StarsShowLoop                      ;
 ;----------------------------------------------------------;
-; Input 
-;  - IX: Pointer to SC.
-;  - IY: Points to the current max y postion for the star.
-    MACRO _MoveAndRenderStarColumn
+; Paints each star in the column without moving it. Input/return as #_StarsMoveLoop.
+    MACRO _StarsShowLoop
 
-    ; Assign image bank that will be modified to slot 6.
-    LD A, (IX + SC.BANK)
-    LD B, A
-    LD A, dbs.BMB_ST_BANK_S7_D18                ; First image bank. See "NEXTREG _DC_REG_L2_BANK_H12, BM_16KBANK_D9".
-    ADD B
-    NEXTREG _MMU_REG_SLOT6_H56, A               ; Assign image bank to slot 6.
+.loop
+    LD E, (HL)                                  ; E contains the star position.
+    _StarVisibleE .next
 
-    ; ##########################################
-    ; DE will point to the address of the column that will contain starts.
-    ; The picture is coded horizontally, and each column contains 256 pixels. DE should point to the column given by SC.X_OFFSET ->
-    ; DE = SC.X_OFFSET * 256. However, the byte max value is 255, therefore, DE = SC.X_OFFSET * 255 + SC.X_OFFSET.
-    LD D, (IX + SC.X_OFFSET)
-    LD E, _SC_RESY1_D255
-    MUL D, E
-    LD A, (IX + SC.X_OFFSET)
-    ADD DE, A
+    INC HL                                      ; Color info.
+    LD A, (HL)
+    ADD A, IXL
+    LD (DE), A                                  ; Paint star.
+    INC HL                                      ; Next star.
+    DJNZ .loop
+    JR .end
 
-    LD HL, _RAM_SLOT6_STA_HC000                 ; Beginning of the image.
-    ADD DE, HL                                  ; DE points to the byte in the image representing the column where we will inject stars.
-
-    ; ##########################################
-    ; HL will point to the first pixel that is right after #SC.
-    LD HL, IX
-    LD A, SC
-    ADD HL, A
-
-    ; ##########################################
-    ; Loop over stars and inject those into the image's column.
-    LD B, (IX + SC.SIZE)                        ; Number of pixels in this column = number of iterations.
-    
-    ; Register values:
-    ; B:  Number of stars in the row.
-    ; HL: Points to the first source pixel from stars column.
-    ; DE: Points to the top destination pixel (byte) in the column on the background (destination) image.
-    ; IY: Points to the current max y postion for the star.
-    ; In this loop, we will copy one column of the stars from the source data (HL) into the layer 2 image (DE) column.
-
-.starsLoop
-    PUSH DE, BC                                 ;  Keep DE so it always points to the top of the column in the image.
-
-    ; ##########################################
-    ; Move star up/down or just show it.
-    LD A, (starsState)
-    
-    ; Do not move star if the command only shows it.
-    CP ST_SHOW
-    JR NZ, .moveStar
-
-    ; Only show the current star without movement?
-    LD A, (HL)                                  ; A contains current star y-position.
-    JR .showStar
-
-.moveStar
-    ; ##########################################
-    ; Move star up/down
-    CP ST_MOVE_UP
-    JR NZ, .afterMoveUp
-    
-    ; Move star up
-    LD A, (HL)                                  ; A contains current star y-position.
-    LD B, A                                     ; Keep the original star position before movement because we have to paint transparent pixel.
-    DEC A
-    LD (HL), A                                  ; Store new star y-position.
-    JR .afterMoveDown
-
-.afterMoveUp
-    ; Move star down
-    LD A, (HL)                                  ; A contains current star y-position.
-    LD B, A                                     ; Keep the original star y-position before movement because we have to paint transparent pixel.
-    INC A
-    LD (HL), A                                  ; Store new star position.
-.afterMoveDown
-
-    ; ##########################################
-    ; Hide star only if it's not being placed on the original image.
-    ; B contains a star position before it was moved - that's the one that should be hidden.
-    
-    _CanShowStar
-    JR NZ, .afterPaintStar                      ; Skip this star if it cannot be hidden.
-
-    ; Hide star
-    PUSH DE                                     ; Keep DE to point to the top of the column on the destination image.
-    LD A, B                                     ; B contains the position of the star that needs to be hidden.
-    ADD DE, A                                   ; DE contains a byte offset to a current column in the destination image, plus A will give the final star position.
-    LD A, ST_PAL_TRANSP_D0
-    LD (DE), A
-    POP DE
-
-.showStar
-    ; ##########################################
-    ; Print the moved (or not moved if #starsState == ST_SHOW) star if it's not behind something on the image.
-
-    LD B, (HL)                                  ; A contains the position of the already moved star.
-    _CanShowStar
-    JR NZ, .afterPaintStar                      ; Skip this star if it cannot be painted.
-
-    ; Paint star on new postion
-    LD A, (HL)                                  ; A contains the position of the already moved star.
-    ADD DE, A                                   ; DE contains a byte offset to a current column in the destination image, plus A will give the final star position.
-
-    POP BC                                      ; Restore B, and keep it for the main loop.
-    PUSH BC
-    PUSH DE
-    _GetStarColor                               ; Load star color
-    POP DE
-    LD (DE), A
-
-.afterPaintStar
-
-    ; ##########################################
-    ; Keep looping over stars in the column.
-
-    ; Move to the next pixel.
-    INC HL                                      ; Pixel postion
-    INC HL                                      ; Color info
-
-    POP BC, DE
-    
-    DJNZ .starsLoop
-
+.next
+    INC HL
+    INC HL
+    DJNZ .loop
 .end
     ENDM                                        ; ## END of the macro ##
 
@@ -632,7 +526,12 @@ _SetupLayer2
 ;                     _NextStarsColor                      ;
 ;----------------------------------------------------------;
 _NextStarsColor
- 
+
+    LD A, (starsPalSize)
+    LD D, A                                     ; D contains the number of colors.
+    LD A, (randColor)
+    LD E, A                                     ; E contains the random value from the previous star.
+
     LD HL, (starsSCAddr)
     LD A, (starsSCSize)
     LD B, A
@@ -640,50 +539,42 @@ _NextStarsColor
     ; Loop over stars data (SC elements).
 .scLoop
     PUSH BC
-    LD IX, HL
 
-    ; Move HL to stars pixel data.
-    LD A, SC
-    ADD HL, A
-    LD A, (IX + SC.SIZE)                        ; Number of stars in column.
-    LD B, A
+    ; HL points to #SC, move it to the stars after it.
+    INC HL
+    INC HL
+    LD B, (HL)                                  ; Number of stars in column (#SC.SIZE).
+    INC HL
+    ASSERT SC == 3 && SC.SIZE == 2
 
-    ;###########################################
-    ; Loop over alls stars in column.
+    ; Loop over all stars in column.
 .starsLoop
     INC HL                                      ; Move HL after star position to color info.
 
-    ; ##########################################
     ; Do not change the color always, randomize it.
-    LD A, (randColor)
-    LD C, A
     LD A, R                                     ; Load the random number into A register.
-    LD (randColor), A
-    CP C
+    CP E
+    LD E, A                                     ; Keep it for the next star, flags stay.
     JR C, .nextStarPixel
 
-    ; ##########################################
-    ; Change the color
-    LD A, (starsPalSize)
-    LD C, A
+    ; Change the color.
     LD A, (HL)                                  ; A contains star color.
-    INC A                                       ; Next color
-    LD (HL), A
-    CP C                                        ; Did we reach the max color and have to reset it?
-    JR NZ, .nextStarPixel
-
-    ; Reset color
-    LD A, ST_PAL_FIRST_D1
+    INC A                                       ; Next color.
+    CP D                                        ; Did we reach the max color and have to reset it?
+    JR NZ, .storeColor
+    LD A, ST_PAL_FIRST_D1                       ; Reset color.
+.storeColor
     LD (HL), A
 .nextStarPixel
     INC HL                                      ; Move HL to next star postion.
     DJNZ .starsLoop
 
-.nextColumn
-
     ; Move HL to the next stars column.
     POP BC
     DJNZ .scLoop
+
+    LD A, E
+    LD (randColor), A
 
     RET                                         ; ## END of the function ##
 
@@ -692,29 +583,66 @@ _NextStarsColor
 ;----------------------------------------------------------;
 _MoveAndRenderStars
 
+    ; Values that do not change during the call, see #_StarsMoveLoop.
+    LD A, (bg.bgOffset)
+    LD C, A
+    LD A, _SC_RESY1_D255
+    SUB C
+    LD IXH, A                                   ; IXH contains 255 - #bg.bgOffset.
+
+    LD A, (btd.palColors)                       ; The star colors start right after the image colors.
+    LD C, A
+    LD A, (starsPalOffset)
+    ADD A, C
+    LD IXL, A                                   ; IXL contains the color offset in the Layer 2 palette.
+
+    LD IY, (starsMaxY)
+    LD HL, (starsSCAddr)
     LD A, (starsSCSize)
     LD B, A
-    LD HL, (starsSCAddr)
 
-    ; Loop over all stars.
-    LD IY, (starsMaxY)
+    ; Loop over all star columns (#SC). HL points to the current #SC.
 .columnsLoop
+    PUSH BC
 
-    LD IX, HL
-    PUSH IX, HL, BC
-    _MoveAndRenderStarColumn
-    POP BC, HL, IX
+    ; Assign image bank that will be modified to slot 6.
+    LD A, (HL)                                  ; #SC.BANK
+    ADD A, dbs.BMB_ST_BANK_S7_D18               ; First image bank. See "NEXTREG _DC_REG_L2_BANK_H12, BM_16KBANK_D9".
+    NEXTREG _MMU_REG_SLOT6_H56, A
+    INC HL
 
-    ; Move HL to the next stars column
-    LD A, SC                                    ; Move HL after SC.
-    ADD HL, A
+    ; The picture is coded vertically, each column contains 256 pixels. The column address is $C000 + #SC.X_OFFSET * 256, and 
+    ; the star's Y is the low byte.
+    LD A, (HL)                                  ; #SC.X_OFFSET
+    ADD A, _RAM_SLOT6_STA_HC000 >> 8
+    LD D, A
+    INC HL
 
-    LD A, (IX + SC.SIZE)                        ; Move HL after pixel data of the current stars column.
-    ADD HL, A                                   ; 2x because each star has color byte.
-    ADD HL, A
+    LD B, (HL)                                  ; #SC.SIZE, number of stars in this column.
+    INC HL                                      ; HL points to the first star.
+    ASSERT SC == 3 && SC.BANK == 0 && SC.X_OFFSET == 1 && SC.SIZE == 2
 
+    LD C, (IY)                                  ; C contains max y-position for this column.
+
+    ; Move stars up/down, or just show them.
+    LD A, (starsState)
+    CP ST_SHOW
+    JR Z, .show
+    CP ST_MOVE_UP
+    JR Z, .moveUp
+
+    _StarsMoveLoop INC
+    JR .nextColumn
+.moveUp
+    _StarsMoveLoop DEC
+    JR .nextColumn
+.show
+    _StarsShowLoop
+
+.nextColumn
     INC IY                                      ; Move to the next max-y.
 
+    POP BC
     DEC B
     JP NZ, .columnsLoop
 

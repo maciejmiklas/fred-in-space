@@ -9,12 +9,13 @@
     ; TO USE THIS MODULE: CALL dbs.SetupMusicCommonBank or SetupInGameMusicBank or dbs.SetupCodeMusicBank
 
 ; Counter for game music from assets\snd.
-gameMusicCnt            DB MUSIC_HIGH_SCORE_D3
+gameMusicCnt            DB MUSIC_GAME_FIRST_D4
 
 MUSIC_MAIN_MENU_D0      = 0
 MUSIC_INTRO_D1          = 1
 MUSIC_GAME_OVER_D2      = 2
 MUSIC_HIGH_SCORE_D3     = 3
+MUSIC_GAME_FIRST_D4     = 4                     ; Songs below are not in-game songs.
 
 NEXT_MUSIC_SEC          = 180
 nextMusicTimeCnt        DB NEXT_MUSIC_SEC
@@ -108,7 +109,7 @@ NextGameSong
     LD (nextMusicTimeCnt), A
 
     LD A, (gameMusicCnt)
-    INC A
+    CALL _IncGameSong
     LD (gameMusicCnt), A
 
     CALL dbs.NextInGameMusicBank
@@ -145,13 +146,27 @@ PreloadIngameMusic
 
     ; Increment song numnber for #LoadMusicBankFile
     LD A, C
-    INC A
+    CALL _IncGameSong
     LD C, A
     DJNZ .loop
 
     CALL dbs.ResetInGameMusicBank
 
     CALL ut.LoadingEnd
+
+    RET                                         ; ## END of the function ##
+
+;----------------------------------------------------------;
+;                      _IncGameSong                        ;
+;----------------------------------------------------------;
+; Input/Return:
+;  - A: song number, incremented. After 255 it wraps to #MUSIC_GAME_FIRST_D4, skipping the menu songs 0-3.
+_IncGameSong
+
+    INC A
+    CP MUSIC_GAME_FIRST_D4
+    RET NC
+    LD A, MUSIC_GAME_FIRST_D4
 
     RET                                         ; ## END of the function ##
 

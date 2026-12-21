@@ -37,7 +37,7 @@ tilemapAnimationSet2L1
     TF{1131*2/*POS*/, 034/*TID*/, $50/*PAL*/}   ; Bat C - frame 2
     TF{1140*2/*POS*/, 041/*TID*/, $40/*PAL*/}   ; Torch A - frame 2
     TF{1145*2/*POS*/, 026/*TID*/, $40/*PAL*/}   ; Torch B - frame 1
-    TF{1126*2/*POS*/, 011/*TID*/, $10/*PAL*/}   ; Bat D - frame 2
+    TF{1126*2/*POS*/, 011/*TID*/, $00/*PAL*/}   ; Bat D - frame 2
     TF{1189*2/*POS*/, 010/*TID*/, $70/*PAL*/}   ; Bat E - frame 1
     TF{1236*2/*POS*/, 011/*TID*/, $20/*PAL*/}   ; Bat F - frame 2
     TF{1158*2/*POS*/, 010/*TID*/, $20/*PAL*/}   ; Bat G - frame 1
@@ -55,7 +55,7 @@ tilemapAnimationSet3L1
     TF{1131*2/*POS*/, 033/*TID*/, $50/*PAL*/}   ; Bat C - frame 3
     TF{1140*2/*POS*/, 043/*TID*/, $40/*PAL*/}   ; Torch A - frame 3
     TF{1145*2/*POS*/, 041/*TID*/, $40/*PAL*/}   ; Torch B - frame 2
-    TF{1126*2/*POS*/, 009/*TID*/, $20/*PAL*/}   ; Bat D - frame 3
+    TF{1126*2/*POS*/, 009/*TID*/, $00/*PAL*/}   ; Bat D - frame 3
     TF{1189*2/*POS*/, 011/*TID*/, $70/*PAL*/}   ; Bat E - frame 2
     TF{1236*2/*POS*/, 009/*TID*/, $20/*PAL*/}   ; Bat F - frame 3
     TF{1158*2/*POS*/, 011/*TID*/, $20/*PAL*/}   ; Bat G - frame 2

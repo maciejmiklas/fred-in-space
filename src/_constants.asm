@@ -8,13 +8,12 @@
 ; Some documentation copied from https://wiki.specnext.dev
 
     ;DEFINE DEMO_MODE  1                          ; Demo release, level 1 -3.
-    DEFINE PARALEX 1                            ; Enable/disable parallex moving background
 
     IFDEF DEMO_MODE
-gameVersion             DB "V1.16 - DEMO"
+gameVersion             DB "V2.00 - DEMO"
 GAME_VERSION_SIZE       = 12
     ELSE
-gameVersion             DB "V1.16"
+gameVersion             DB "V2.00"
 GAME_VERSION_SIZE       = 5
     ENDIF 
 
@@ -32,11 +31,13 @@ DEMO_LEVELS_D3          = 3
 ;  - 2: PS/2 mode (0 = keyboard, 1 = mouse) (exchanges the keyboard/mouse pins on the PS/2 connector) (0 after a PoR or Hard-reset)
 ;  -1-0: Audio chip mode (00 = YM, 01 = AY, 1X = Disabled)
 _GL_REG_PERIPHERAL2_H06 = $6 
+_GL_REG_PERIPHERAL3_H08 = $8                ; Bit 3 = enable the 8-bit DACs (#lz).
 
 _GL_REG_TURBO_H07       = $7                ; Bit 1-0 = Turbo (00 = 3.5MHz, 01 = 7MHz, 10 = 14MHz, 11 = 28Mhz)
 
 _GL_REG_TRANP_COL_H14   = $14               ; Global transparency color.
 _GL_REG_SELECT_H243B    = $243B             ; This Port is used to set the register number.
+_GL_REG_VL_MSB_H1E      = $1E               ; Active video line, bit 0 = bit 8 of the line.
 _GL_REG_VL_H1F          = $1F               ; Active video line (LSB).
 
 ; Turbo Sound Next Control Register.
@@ -313,6 +314,7 @@ _MMU_REG_SLOT4_H54      = $54                   ; $8000 - $9FFF
 _MMU_REG_SLOT5_H55      = $55                   ; $A000 - $BFFF
 _MMU_REG_SLOT6_H56      = $56                   ; $C000 - $DFFF
 _MMU_REG_SLOT7_H57      = $57                   ; $E000 = $FFFF
+_MMU_ROM_HFF             = $FF                   ; Slot 0 or 1 value for the ROM.
 
 ;----------------------------------------------------------;
 ;                        Sprites                           ;
@@ -454,6 +456,22 @@ _TI_DEF_ADR_H6F         = $6F
 ;                         DMA                              ;
 ;----------------------------------------------------------;
 _DMA_PORT_H6B           = $6B                   ; DMA Port in zxnDMA mode, https://wiki.specnext.dev/DMA
+
+;----------------------------------------------------------;
+;                        Copper                            ;
+;----------------------------------------------------------;
+; https://wiki.specnext.dev/Copper
+_GL_REG_VALUE_H253B     = $253B                 ; Port to read/write the register selected via _GL_REG_SELECT_H243B.
+_COP_DATA_H60           = $60                   ; Copper data, 8-bit write, write index auto-increments.
+_COP_CTR_LO_H61         = $61                   ; Copper write index, bits 7-0.
+
+; Copper control high. Bits:
+;  - 7-6: Mode, see _COP_MODE_xxx. Writing the same mode again does not restart the Copper.
+;  - 5-3: Reserved, write 0.
+;  - 2-0: Copper write index, bits 10-8.
+_COP_CTR_HI_H62         = $62
+_COP_MODE_STOP          = %00'000'000           ; Stop the Copper, the CPC is kept.
+_COP_MODE_FRAME         = %11'000'000           ; Start, and restart from index 0 at the start of every frame.
 
 ;----------------------------------------------------------;
 ;                        Colors                            ;

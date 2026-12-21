@@ -35,14 +35,6 @@
     LD A, (gid.joyDirection)
     LD (gid.joyPrevDirection), A
 
-    ; ##########################################
-    ; Handle fire released.
-    LD A, (gid.fireOffCnt)
-    CP gid.FIRE_RELEASED_D5
-    JR NZ, .fireNorReleased
-    CALL jw.FireReleased
-.fireNorReleased
-
     ENDM                                        ; ## END of the macro ##
 
 ;----------------------------------------------------------;
@@ -63,13 +55,6 @@ FredMovementInput
 
     XOR A
     LD (gid.joyDirection), A
-
-    LD A, (gid.fireOffCnt)
-    CP gid.FIRE_RELEASED_D5+1
-    JR Z, .afterFireOffCnt
-    INC A
-    LD (gid.fireOffCnt), A
-.afterFireOffCnt
 
     LD A, (jt.jetState)
     CP jt.FREDST_RIP_D103
@@ -284,27 +269,22 @@ GameOptionsInput
     BIT 0, A                                    ; Bit 0 reset -> SPACE pressed.
     JR NZ, .notSpace
 
-    CALL _ThrowGranade
-
     ; ##########################################
-    ; Key Break = SPACE + SHIFT, space is down, now check SHIFT
+    ; Key Break = SPACE + SHIFT. It must not throw a grenade, so check SHIFT first.
+    LD A, _KB_V_TO_SH_HFE                       ; Row: V, C, X, Z, SHIFT
+    IN A, (_KB_REG_HFE)                         ; Read keyboard input into A.
+    BIT 0, A                                    ; Bit 0 reset -> SHIFT pressed.
+    JR Z, .break
 
+    CALL _ThrowGranade
+    RET
+.break
     ; Do not detect a break when Fred is moving.
     LD A, (gid.joyDirection)
     OR A                                        ; Same as CP 0, but faster.
-    JR NZ, .notBreak
-
-    ; SHIFT pressed?
-    LD A, _KB_V_TO_SH_HFE                       ; Row: V, C, X, Z, SHIFT
-    IN A, (_KB_REG_HFE)                         ; Read keyboard input into A.
-
-    BIT 0, A                                    ; Bit 0 reset -> SHIFT pressed.
-    JR NZ, .notBreak
-
-    CALL _Key_Break
+    CALL Z, _Key_Break
 
 .notSpace
-.notBreak
 
     RET                                         ; ## END of the function ##
 
@@ -535,9 +515,6 @@ _JoyDownRelease
 ;                         _Fire                            ;
 ;----------------------------------------------------------;
 _Fire
-
-    XOR A
-    LD (gid.fireOffCnt), A
 
     CALL jw.FirePress
 

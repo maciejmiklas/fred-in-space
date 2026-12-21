@@ -93,6 +93,12 @@ NextTileAnimationFrame
 ;  - HL: pointer to a list containing pointers to concrete rows.
 SetupTileAnimation
 
+    LD B, A
+    LD A, (cf.tiles)
+    OR A                                        ; Same as CP 0, but faster.
+    JR Z, .off                                  ; Tile animation is switched off in SETUP, keep #maxRows at 0.
+    LD A, B
+.off
     LD (maxRows), A
     LD (rowsPointer), HL
 

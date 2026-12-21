@@ -28,6 +28,8 @@ PAL_COLORS_D252        = 255
 ; The default palette loaded from disk.
 DEFAULT_PAL_ADDR      = _RAM_SLOT7_STA_HE000
 
+copperPalette           DB 0                    ; 1 while the Copper list of #cl writes the water colors, see #StopCopperPalette.
+
 ;----------------------------------------------------------;
 ;                     bp.WriteColor                        ;
 ;----------------------------------------------------------;
@@ -121,6 +123,8 @@ WritePalette
 ;----------------------------------------------------------;
 SetupPaletteLoad
 
+    CALL StopCopperPalette
+
     ; Setup palette that is going to be written, bits:
     ;  - 0:   0 = Disable ULANext mode.
     ;  - 1-3: 0 = First palette .
@@ -130,6 +134,46 @@ SetupPaletteLoad
 
     NEXTREG _DC_REG_LA2_PAL_IDX_H40, 0          ; Start writing the palette from the first color, we will replace all 256 colors.
         
+    RET                                         ; ## END of the function ##
+
+;----------------------------------------------------------;
+;                   StopCopperPalette                      ;
+;----------------------------------------------------------;
+; On levels with water, the Copper list of #cl writes the palette registers (NR $43, $40, $44) on the water lines. Call this
+; before the CPU writes a palette, otherwise both would write into each other's palette index. Stops that Copper list and
+; puts back the water colors, #cl.Build reads the new colors and #cl.FrameEnd starts it again. Does nothing when it does not run.
+; Keeps all registers.
+StopCopperPalette
+
+    PUSH AF
+    LD A, (copperPalette)
+    OR A
+    JR Z, .end
+
+    PUSH BC
+    PUSH DE
+    PUSH HL
+
+    ; Keep slot 6 as it was, callers run with different banks.
+    LD BC, _GL_REG_SELECT_H243B
+    LD A, _MMU_REG_SLOT6_H56
+    OUT (C), A
+    INC B                                       ; BC = $253B.
+    IN A, (C)
+    PUSH AF
+
+    dbs.SetupCode1Bank
+    CALL cl.StopForPalette
+
+    POP AF
+    NEXTREG _MMU_REG_SLOT6_H56, A
+
+    POP HL
+    POP DE
+    POP BC
+.end
+    POP AF
+
     RET                                         ; ## END of the function ##
 
 ;----------------------------------------------------------;

@@ -46,9 +46,6 @@ joyOverheatDelayCnt     DB 0                    ; The delay counter for joystick
 breakCnt                DB 0
 BREAK_CNT_D3            = 3
 
-fireOffCnt              DB 0
-FIRE_RELEASED_D5        = 5
-
 moveDistance            DB 1
 MOVE_1PX                = 1
 MOVE_2PX                = 2

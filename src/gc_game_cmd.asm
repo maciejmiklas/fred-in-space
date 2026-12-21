@@ -9,6 +9,12 @@
 
 FUEL_THIEF_ACTIVE_LEV   = 4
 
+; Shock wave epicenter, relative to the top of the sprite.
+FRED_CENTER_Y_D16       = 16                    ; Fred's sprite is 16x32.
+TANK_CENTER_Y_D8        = 8
+FRED_CENTER_X_D8        = 8
+TANK_CENTER_X_D8        = 8
+
 ;----------------------------------------------------------;
 ;----------------------------------------------------------;
 ;                   PRIVATE MACROS                         ;
@@ -117,6 +123,10 @@ StartGameWithIntro
 
     CALL sc.ResetScore
     CALL jl.ResetLives
+
+    ; Laser sound as set in SETUP, F switches it during the game.
+    LD A, (cf.laser)
+    LD (jw.fireFxOn), A
 
     ; Music
     dbs.SetupCode1Bank
@@ -310,6 +320,7 @@ LoadCurrentLevel
     _InitLevelLoad
     CALL ll.LoadCurrentLevel
     _StartLevel
+    CALL _StartWater                            ; After the level palette has been loaded.
 
     LD A, (ll.currentLevel)
     CP FUEL_THIEF_ACTIVE_LEV
@@ -457,6 +468,15 @@ RocketFLyPhase4
 ;                     RocketTankHit                        ;
 ;----------------------------------------------------------;
 RocketTankHit
+
+    ; Shock wave from the tank, the rocket bank is active, so #ro.rocY can be read.
+    LD A, (ro.rocY)
+    ADD A, TANK_CENTER_Y_D8
+    LD B, A
+    LD HL, (ro.rocX)
+    ADD HL, TANK_CENTER_X_D8
+    LD A, cw.SW_TANK_D0
+    CALL StartShockWave
 
     CALL enc.KillFewEnemies
 
@@ -707,6 +727,12 @@ EnemyHitsFred
     RET Z                                       ; Exit if invincible.
 
     ; ##########################################
+    ; Is the night flashlight on? Fred is invincible then (without blinking), just kill the enemy.
+    LD A, (jt.nightInvincible)
+    OR A
+    RET NZ                                      ; Exit if night invincible.
+
+    ; ##########################################
     ; This is the first enemy hit.
     CALL jt.SetFredStateRip
     CALL jw.ResetWeapon
@@ -717,6 +743,13 @@ EnemyHitsFred
 
     ; Play FX.
     _AFX af.FX_JET_KILL
+
+    ; Shock wave from Fred.
+    LD A, (jpo.jetY)
+    ADD A, FRED_CENTER_Y_D16
+    LD B, A
+    LD A, cw.SW_RIP_D2
+    CALL StartShockWave
 
     ; Remove one life.
     CALL jl.LifeDown
@@ -894,7 +927,11 @@ FredMoves
 ;----------------------------------------------------------;
 FredMovesUp
 
-    IFDEF PARALEX
+    ; Parallax switched off in SETUP: the background stays as with Fred on the ground.
+    LD A, (cf.parallax)
+    OR A
+    JR Z, .noParallax
+
     ; The #UpdateBackgroundOnFredMove calculates #bgOffset, which is used to hide the background line behind the horizon.
     ; To avoid glitches, like not hidden lines, we always have to first hide the line and then calculate the #bgOffset. This will introduce 
     ; a one pixel delay, but at the same time, it ensures that the previously hidden line will get repainted by direction change.
@@ -903,9 +940,11 @@ FredMovesUp
     OR A
     CALL NZ, bg.HideBackgroundBehindHorizon
     CALL bg.UpdateBackgroundOnFredMove
-    ENDIF
+.noParallax
 
-    CALL st.MoveStarsDown
+    LD A, (cf.stars)
+    OR A
+    CALL NZ, st.MoveStarsDown
 
     RET                                         ; ## END of the function ##
 
@@ -914,12 +953,17 @@ FredMovesUp
 ;----------------------------------------------------------;
 FredMovesDown
 
-    IFDEF PARALEX
+    LD A, (cf.parallax)
+    OR A
+    JR Z, .noParallax
+
     CALL bg.ShowBackgroundAboveHorizon
     CALL bg.UpdateBackgroundOnFredMove
-    ENDIF
-    
-    CALL st.MoveStarsUp
+.noParallax
+
+    LD A, (cf.stars)
+    OR A
+    CALL NZ, st.MoveStarsUp
 
     RET                                         ; ## END of the function ##
 
@@ -951,13 +995,27 @@ JoyWillEnable
     RET                                         ; ## END of the function ##
 
 ;----------------------------------------------------------;
-;                 NightLimitVisibility1                    ;
+;                    NightBrightens1                       ;
 ;----------------------------------------------------------;
-NightLimitVisibility1
+; The darkest night is over: the flashlight goes off (Fred can be killed again), but the tiles keep the night colors. Mirrors
+; #NightDarkens1, the flashlight is on only in the darkest phase, see #NightLimitVisibility2.
+NightBrightens1
 
     dbs.SetupCode1Bank
-    LD A, nv.VISIBILITY_LIMIT_1
-    CALL nv.LimitFredVisibility
+    CALL nv.LimitFredVisibilityOff
+
+    XOR A
+    LD (jt.nightInvincible), A                  ; Flashlight off: Fred can be killed again.
+
+    CALL ti.LoadTilemapPaletteForNight1
+
+    RET                                         ; ## END of the function ##
+
+;----------------------------------------------------------;
+;                    NightDarkens1                         ;
+;----------------------------------------------------------;
+; First dark phase: night colors for the tiles, the flashlight starts only in the next (darker) phase, see #NightLimitVisibility2.
+NightDarkens1
 
     CALL ti.LoadTilemapPaletteForNight1
 
@@ -969,8 +1027,11 @@ NightLimitVisibility1
 NightLimitVisibility2
 
     dbs.SetupCode1Bank
-    LD A, nv.VISIBILITY_LIMIT_2
+    LD A, nv.VISIBILITY_LIMIT
     CALL nv.LimitFredVisibility
+
+    LD A, 1
+    LD (jt.nightInvincible), A                  ; Flashlight on: Fred is invincible.
 
     CALL ti.LoadTilemapPaletteForNight2
 
@@ -983,6 +1044,9 @@ NightLimitVisibilityOffNow
 
     dbs.SetupCode1Bank
     CALL nv.LimitFredVisibilityOffNow
+    XOR A
+    LD (jt.nightInvincible), A                  ; Flashlight off: Fred can be killed again.
+    CALL cl.Stop                                ; Leaving the game: no wave may run into the menu or the next level.
 
     CALL ti.LoadTilemapPaletteForDay
 
@@ -995,8 +1059,95 @@ NightLimitVisibilityOff
 
     dbs.SetupCode1Bank
     CALL nv.LimitFredVisibilityOff
+    XOR A
+    LD (jt.nightInvincible), A                  ; Flashlight off: Fred can be killed again.
 
     CALL ti.LoadTilemapPaletteForDay
+
+    RET                                         ; ## END of the function ##
+
+;----------------------------------------------------------;
+;                     StartShockWave                       ;
+;----------------------------------------------------------;
+; Input:
+;  - A: Preset, cw.SW_xxx.
+;  - B: Epicenter, Layer 2 line (0-255).
+;  - HL: Epicenter, column, not used for SW_RIP_D2.
+StartShockWave
+
+    LD D, A
+
+    ; Shock wave switched off in SETUP.
+    LD A, (cf.wave)
+    OR A
+    RET Z
+
+    LD E, B
+
+    ; Keep slot 6 as it was, callers run with different banks.
+    LD BC, _GL_REG_SELECT_H243B
+    LD A, _MMU_REG_SLOT6_H56
+    OUT (C), A
+    INC B                                       ; BC = $253B.
+    IN A, (C)
+    PUSH AF
+
+    dbs.SetupCode1Bank
+    LD A, D
+    LD B, E
+    CALL cw.Start
+
+    POP AF
+    NEXTREG _MMU_REG_SLOT6_H56, A
+
+    RET                                         ; ## END of the function ##
+
+;----------------------------------------------------------;
+;                 NightVisibilityFrameEnd                  ;
+;----------------------------------------------------------;
+; Called by the main loop after line 255, while the Copper idles. Uploads the night visibility Copper list if Fred has moved,
+; or the shock wave and water list built by #CopperBuild.
+NightVisibilityFrameEnd
+
+    ; Keep slot 6 as it was.
+    LD BC, _GL_REG_SELECT_H243B
+    LD A, _MMU_REG_SLOT6_H56
+    OUT (C), A
+    INC B                                       ; BC = $253B.
+    IN A, (C)
+    PUSH AF
+
+    dbs.SetupCode1Bank
+    CALL cl.FrameEnd
+    CALL nv.UploadPending
+    CALL lz.FrameEnd                            ; After the uploads, they use the DMA too.
+    CALL cl.LoopStart                           ; The main loop starts its next pass now.
+
+    POP AF
+    NEXTREG _MMU_REG_SLOT6_H56, A
+
+    RET                                         ; ## END of the function ##
+
+;----------------------------------------------------------;
+;                       CopperBuild                        ;
+;----------------------------------------------------------;
+; Called by the main loop after the game logic. Builds the shock wave and water Copper list, #NightVisibilityFrameEnd
+; uploads it below the screen.
+CopperBuild
+
+    ; Keep slot 6 as it was.
+    LD BC, _GL_REG_SELECT_H243B
+    LD A, _MMU_REG_SLOT6_H56
+    OUT (C), A
+    INC B                                       ; BC = $253B.
+    IN A, (C)
+    PUSH AF
+
+    dbs.SetupCode1Bank
+    CALL cl.Build
+
+    POP AF
+    NEXTREG _MMU_REG_SLOT6_H56, A
 
     RET                                         ; ## END of the function ##
 
@@ -1011,7 +1162,7 @@ NightEnds
     ; palette containing colors for the darkest night.
     CALL btd.PrevTodPaletteAddr
 
-    CALL NightLimitVisibility1
+    CALL NightBrightens1
 
     RET                                         ; ## END of the function ##
 
@@ -1065,12 +1216,47 @@ HighScoreChanged
 ;----------------------------------------------------------;
 
 ;----------------------------------------------------------;
+;                       _StartWater                        ;
+;----------------------------------------------------------;
+; Water reflection on levels with water in the background image, see #cr. Called for every level, #cr.Start decides: it looks
+; up the level in #cr.waterLevels (src/crd_copper_reflection_data.asm), and does nothing when the entry is 0. That file is
+; generated by tools/water_remap.py from its LEVELS (currently 04, 07, 08), which also gives the water in the level's image
+; its own palette indices. To add or remove a level, change LEVELS and run the tool, do not edit the generated file.
+_StartWater
+
+    ; Water effect switched off in SETUP.
+    LD A, (cf.water)
+    OR A
+    RET Z
+
+    ; Keep slot 6 as it was.
+    LD BC, _GL_REG_SELECT_H243B
+    LD A, _MMU_REG_SLOT6_H56
+    OUT (C), A
+    INC B                                       ; BC = $253B.
+    IN A, (C)
+    PUSH AF
+
+    dbs.SetupCode1Bank
+    LD A, (ll.currentLevel)
+    CALL cr.Start
+
+    POP AF
+    NEXTREG _MMU_REG_SLOT6_H56, A
+
+    RET                                         ; ## END of the function ##
+
+;----------------------------------------------------------;
 ;                      _GameOver                           ;
 ;----------------------------------------------------------;
 _GameOver
 
     dbs.SetupCodeMusicBank
     CALL aml.MusicOff
+
+    ; Save the song counter (and the rest) also when the score does not make it to the score board.
+    CALL StoreGameData
+    dbs.SetupCodeMusicBank                      ; #StoreGameData leaves slot 6 at Code1, restore it as before.
 
     CALL bm.HideImage
     CALL _HideGame

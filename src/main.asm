@@ -61,6 +61,8 @@ start
     CALL dbs.SetupCode1Bank
     CALL so.WriteToSd
 
+    CALL cf.ReadConfig                          ; fred.cfg, created with the defaults if missing.
+
     ; CALL dbs.SetupMusicCommonBank: CALL aml.MusicOff: CALL aml.PreloadIngameMusic ; set AY_MI_BANKS_40 to 3
     ; LD A, 3: LD (ll.currentLevel), A: CALL gc.LoadCurrentLevel
 
@@ -112,14 +114,17 @@ start
 ;----------------------------------------------------------;
 ;                      Main Loop                           ;
 ;----------------------------------------------------------;
+; One pass per frame, synced only to line 255. The game starts right after the uploads below the screen, so it moves the
+; background and the sprites while the bottom border is drawn, not while the picture is. Do not also wait for line 0: it
+; would take 56 lines from the game and move its screen updates into the picture.
 mainLoop
 
-    CALL sc.WaitForTopScanline
-
     CALL ml.MainLoop
+    CALL gc.CopperBuild                         ; In-game Copper list, uploaded below the screen.
     _ReadPerformance
-    
+
     CALL sc.WaitForBottomScanline
+    CALL gc.NightVisibilityFrameEnd             ; Below the screen, after the last Copper entry: upload the new Copper lists.
     JR mainLoop
 
 ;----------------------------------------------------------;
@@ -161,10 +166,13 @@ mainLoop
     INCLUDE "ki_keyboard_input.asm"
     INCLUDE "ms_main_state.asm"
     INCLUDE "mma_menu_main.asm"
+    INCLUDE "mc_menu_copper.asm"
     INCLUDE "mmn_menu_manual.asm"
     INCLUDE "mml_menu_level.asm"
     INCLUDE "mms_menu_score.asm"
     INCLUDE "mmb_menu_about.asm"
+    INCLUDE "mmo_menu_setup.asm"
+    INCLUDE "cf_config.asm"
     INCLUDE "sc_score.asm"
     INCLUDE "pi_pickups.asm"
     INCLUDE "jl_fred_lives.asm"
@@ -175,6 +183,7 @@ mainLoop
     INCLUDE "enc_enemy_cmd.asm"
     INCLUDE "ml_main_loop.asm"
     ;INCLUDE "deb_debugger.asm"
+    ASSERT $ <= _RAM_SLOT6_STA_HC000            ; Main code must stay in slots 4-5, slots 6-7 are swapped between banks.
     
     ; Imports below use ORG and dedicated memory bank!
 
@@ -190,6 +199,7 @@ mainLoop
     MMU _RAM_SLOT7, dbs.ARR2_BANK_S7_D29
     ORG _RAM_SLOT7_STA_HE000
     INCLUDE "db2_data_arrays2.asm"
+    INCLUDE "lzd_laser_sound_data.asm"
     ASSERT $$ == dbs.ARR2_BANK_S7_D29
 
     ; ################ BANK 30 ################
@@ -241,6 +251,10 @@ mainLoop
     ORG _RAM_SLOT6_STA_HC000
     INCLUDE "so_storage.asm"
     INCLUDE "nv_night_visibility.asm"
+    INCLUDE "cw_copper_wave.asm"
+    INCLUDE "cr_copper_reflection.asm"
+    INCLUDE "cl_copper_list.asm"
+    INCLUDE "lz_laser_sound.asm"
     ASSERT $$ == dbs.CODE1_S6_D35
 
     ; ################ BANK  36 ################

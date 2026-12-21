@@ -72,7 +72,7 @@ stepDir                 DB TOD_DIR_DAY_NIGHT_D1 ; TOD_DIR_DAY_NIGHT_D1 or TOD_DI
     ; Limit visibility
     CP TOD_LIMITV_1_D1
     JR NZ, .notLimit1
-    CALL gc.NightLimitVisibility1
+    CALL gc.NightDarkens1                       ; No flashlight yet, it starts in the next (darker) phase.
     JR .end
 .notLimit1
 

@@ -12,8 +12,9 @@
 ;----------------------------------------------------------;
 ; Fred:                 00-09
 ; Fred's Weapon:        10-19
-; Single Enemy:         20-59
-; Enemy Formation:      60-69
+; Single Enemy:         20-39
+; Free:                 40-59, 68-79
+; Enemy Formation:      60-67
 ; Rocket:               80-89
 ; Pickups:              90
 ; Fred's Weapon:        91-95
@@ -754,6 +755,7 @@ LoadSpritesFPGA
 ; More Info: https://wiki.specnext.dev/DMA
 spSpriteDMAProgram
     DB %1'00000'11                              ; WR6: Disable DMA (the last command will re-enable it).
+    DB %1'10000'11                              ; WR6 - reset, clears the prescaler left by #lz.
 
     ; WR0 - Direction, Operation, Port A Configuration:
     ;  - D2 = 1 -> Port A is a source, port B destination.
@@ -799,9 +801,9 @@ spSpriteDMAProgramLength = $ - spSpriteDMAProgram
 ;----------------------------------------------------------;
 ;                sp.SetIdAndHideSprite                     ;
 ;----------------------------------------------------------;
-    MACRO sp.SetIdAndHideSprite
 ; Input:
 ;  - A: Sprite ID.
+    MACRO sp.SetIdAndHideSprite
 
     NEXTREG _SPR_REG_NR_H34, A                  ; Set the ID of the sprite for the following commands.
 

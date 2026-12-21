@@ -7,7 +7,7 @@
 ;----------------------------------------------------------;
     MODULE gr
 
-grenadeCount            DB 0
+grenadeCount            DB 10
 
 GRENADE_ICON_CHAR       = 'G'
 GRENADE_ICON_TI_POS     = 19
@@ -53,6 +53,15 @@ UseGrenade
 
     CALL enc.KillFewEnemies
     _AFX af.FX_GRENADE_EXPLODE
+
+    ; Shock wave from Fred.
+    LD A, (jpo.jetY)
+    ADD A, gc.FRED_CENTER_Y_D16
+    LD B, A
+    LD HL, (jpo.jetX)
+    ADD HL, gc.FRED_CENTER_X_D8
+    LD A, cw.SW_GRENADE_D1
+    CALL gc.StartShockWave
     CALL _UpdateeGamebar
 
     RET                                         ; ## END of the function ##
