@@ -1,0 +1,103 @@
+# Saves GitHub traffic data (clones, views) and release download counts
+# for good. GitHub itself keeps clones/views for 14 days only.
+#
+# The data goes to the "traffic-stats" branch (created on first run), so
+# main gets no daily commits:
+#   clones.csv     date,count,uniques
+#   views.csv      date,count,uniques
+#   downloads.csv  date,tag,asset,download_count  (one snapshot per day)
+#
+# Needs a repo secret TRAFFIC_TOKEN: a fine-grained personal access token
+# for this repo with "Administration: read" (the traffic API does not
+# accept the default GITHUB_TOKEN).
+
+name: Traffic stats
+
+on:
+  schedule:
+    - cron: '17 3 * * *'   # daily, 03:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Switch to the stats branch
+        run: |
+          if git ls-remote --exit-code --heads origin traffic-stats; then
+            git fetch origin traffic-stats
+            git checkout traffic-stats
+          else
+            git checkout --orphan traffic-stats
+            git rm -rf --quiet .
+          fi
+
+      - name: Fetch traffic and release data
+        env:
+          GH_TOKEN: ${{ secrets.TRAFFIC_TOKEN }}
+        run: |
+          gh api "repos/${{ github.repository }}/traffic/clones" > "$RUNNER_TEMP/clones.json"
+          gh api "repos/${{ github.repository }}/traffic/views"  > "$RUNNER_TEMP/views.json"
+          gh api "repos/${{ github.repository }}/releases?per_page=100" > "$RUNNER_TEMP/releases.json"
+
+      - name: Merge into CSV files
+        run: |
+          python3 - <<'EOF'
+          import csv, datetime, json, os
+
+          tmp = os.environ["RUNNER_TEMP"]
+
+          def load_csv(path, key):
+              rows = {}
+              if os.path.exists(path):
+                  with open(path, newline="") as f:
+                      for r in csv.DictReader(f):
+                          rows[key(r)] = r
+              return rows
+
+          def save_csv(path, fields, rows):
+              with open(path, "w", newline="") as f:
+                  w = csv.DictWriter(f, fieldnames=fields)
+                  w.writeheader()
+                  for k in sorted(rows):
+                      w.writerow(rows[k])
+
+          # Clones and views: one row per day; newer data replaces older
+          # (the current day is partial until the next run).
+          for kind in ("clones", "views"):
+              path = f"{kind}.csv"
+              rows = load_csv(path, lambda r: r["date"])
+              with open(os.path.join(tmp, f"{kind}.json")) as f:
+                  data = json.load(f)
+              for item in data[kind]:
+                  d = item["timestamp"][:10]
+                  rows[d] = {"date": d, "count": item["count"], "uniques": item["uniques"]}
+              save_csv(path, ["date", "count", "uniques"], rows)
+
+          # Release downloads: a daily snapshot of the running totals.
+          today = datetime.datetime.now(datetime.timezone.utc).date().isoformat()
+          path = "downloads.csv"
+          rows = load_csv(path, lambda r: (r["date"], r["tag"], r["asset"]))
+          with open(os.path.join(tmp, "releases.json")) as f:
+              releases = json.load(f)
+          for rel in releases:
+              for a in rel["assets"]:
+                  rows[(today, rel["tag_name"], a["name"])] = {
+                      "date": today, "tag": rel["tag_name"],
+                      "asset": a["name"], "download_count": a["download_count"],
+                  }
+          save_csv(path, ["date", "tag", "asset", "download_count"], rows)
+          EOF
+
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add clones.csv views.csv downloads.csv
+          git diff --cached --quiet || git commit -m "Traffic stats $(date -u +%F)"
+          git push origin traffic-stats

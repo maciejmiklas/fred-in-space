@@ -1,5 +1,7 @@
 <img src="/img/game_cover.jpg" width="800px"/>
 
+[![Demo downloads](https://img.shields.io/github/downloads/maciejmiklas/fred-in-space/total?label=demo%20downloads)](https://github.com/maciejmiklas/fred-in-space/releases)
+
 > [!TIP]
 > [DOWNLOAD SECTION (5€ on itch)](https://maciej3322.itch.io/fred-in-space)
 
