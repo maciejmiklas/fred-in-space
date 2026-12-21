@@ -12,6 +12,7 @@ v2.0
 - Performance optimizations (background, platforms, stars, shots)
 - Rocket element/fuel drop delay decreased fom 15s to 10s
 - Fixed BREAK (SHIFT + SPACE) throwing grenades while exiting the game
+- Fixed the laser beam on level 10 changing into a chain-like shape in flight
 
 v1.16
 - Improved compatibility with Calm Commander
