@@ -16,20 +16,22 @@ EL_STARS_D4             = 4
 EL_WAVE_D5              = 5
 EL_TILES_D6             = 6
 EL_LASER_D7             = 7
-EL_BACK_D8              = 8
+EL_FLIGHT_D8            = 8
+EL_BACK_D9              = 9
 EL_MIN                  = EL_PARALLAX_D1
-EL_MAX                  = EL_BACK_D8
-OPTIONS_D7              = 7                     ; Entries with ON/OFF, before BACK.
+EL_MAX                  = EL_BACK_D9
+OPTIONS_D8              = 8                     ; Entries with ON/OFF, before BACK.
 
 ROW_TITLE_D5            = 5
-ROW_PARALLAX_D9         = 9
-ROW_BACKGROUND_D11      = 11
-ROW_WATER_D13           = 13
-ROW_STARS_D15           = 15
-ROW_WAVE_D17            = 17
-ROW_TILES_D19           = 19
-ROW_LASER_D21           = 21
-ROW_BACK_D24            = 24
+ROW_PARALLAX_D8         = 8
+ROW_BACKGROUND_D10      = 10
+ROW_WATER_D12           = 12
+ROW_STARS_D14           = 14
+ROW_WAVE_D16            = 16
+ROW_TILES_D18           = 18
+ROW_LASER_D20           = 20
+ROW_FLIGHT_D22          = 22
+ROW_BACK_D25            = 25
 COLS_D40                = 40                    ; Tiles per row.
 COL_TITLE_D17           = 17
 COL_LABEL_D8            = 8
@@ -46,26 +48,28 @@ title
     mma.MENU {ROW_TITLE_D5*COLS_D40+COL_TITLE_D17, textTitle, 5, 0, 0}
 
 entries
-    mma.MENU {ROW_PARALLAX_D9*COLS_D40+COL_LABEL_D8, textParallax, 8, JET_X_VALUE_D232, (ROW_PARALLAX_D9-1)*8}
-    mma.MENU {ROW_BACKGROUND_D11*COLS_D40+COL_LABEL_D8, textBackground, 10, JET_X_VALUE_D232, (ROW_BACKGROUND_D11-1)*8}
-    mma.MENU {ROW_WATER_D13*COLS_D40+COL_LABEL_D8, textWater, 12, JET_X_VALUE_D232, (ROW_WATER_D13-1)*8}
-    mma.MENU {ROW_STARS_D15*COLS_D40+COL_LABEL_D8, textStars, 12, JET_X_VALUE_D232, (ROW_STARS_D15-1)*8}
-    mma.MENU {ROW_WAVE_D17*COLS_D40+COL_LABEL_D8, textWave, 10, JET_X_VALUE_D232, (ROW_WAVE_D17-1)*8}
-    mma.MENU {ROW_TILES_D19*COLS_D40+COL_LABEL_D8, textTiles, 14, JET_X_VALUE_D232, (ROW_TILES_D19-1)*8}
-    mma.MENU {ROW_LASER_D21*COLS_D40+COL_LABEL_D8, textLaser, 11, JET_X_VALUE_D232, (ROW_LASER_D21-1)*8}
-    mma.MENU {ROW_BACK_D24*COLS_D40+COL_LABEL_D8, textBack, 6, JET_X_BACK_D120, (ROW_BACK_D24-1)*8}
+    mma.MENU {ROW_PARALLAX_D8*COLS_D40+COL_LABEL_D8, textParallax, 8, JET_X_VALUE_D232, (ROW_PARALLAX_D8-1)*8}
+    mma.MENU {ROW_BACKGROUND_D10*COLS_D40+COL_LABEL_D8, textBackground, 10, JET_X_VALUE_D232, (ROW_BACKGROUND_D10-1)*8}
+    mma.MENU {ROW_WATER_D12*COLS_D40+COL_LABEL_D8, textWater, 12, JET_X_VALUE_D232, (ROW_WATER_D12-1)*8}
+    mma.MENU {ROW_STARS_D14*COLS_D40+COL_LABEL_D8, textStars, 12, JET_X_VALUE_D232, (ROW_STARS_D14-1)*8}
+    mma.MENU {ROW_WAVE_D16*COLS_D40+COL_LABEL_D8, textWave, 10, JET_X_VALUE_D232, (ROW_WAVE_D16-1)*8}
+    mma.MENU {ROW_TILES_D18*COLS_D40+COL_LABEL_D8, textTiles, 14, JET_X_VALUE_D232, (ROW_TILES_D18-1)*8}
+    mma.MENU {ROW_LASER_D20*COLS_D40+COL_LABEL_D8, textLaser, 11, JET_X_VALUE_D232, (ROW_LASER_D20-1)*8}
+    mma.MENU {ROW_FLIGHT_D22*COLS_D40+COL_LABEL_D8, textFlight, 14, JET_X_VALUE_D232, (ROW_FLIGHT_D22-1)*8}
+    mma.MENU {ROW_BACK_D25*COLS_D40+COL_LABEL_D8, textBack, 6, JET_X_BACK_D120, (ROW_BACK_D25-1)*8}
     ASSERT ($ - entries) / mma.MENU == EL_MAX
 
 ; Per option: tile offset of its ON/OFF value, pointer to its flag in #cf.
 values
-    DW ROW_PARALLAX_D9*COLS_D40+COL_VALUE_D25, cf.parallax
-    DW ROW_BACKGROUND_D11*COLS_D40+COL_VALUE_D25, cf.background
-    DW ROW_WATER_D13*COLS_D40+COL_VALUE_D25, cf.water
-    DW ROW_STARS_D15*COLS_D40+COL_VALUE_D25, cf.stars
-    DW ROW_WAVE_D17*COLS_D40+COL_VALUE_D25, cf.wave
-    DW ROW_TILES_D19*COLS_D40+COL_VALUE_D25, cf.tiles
-    DW ROW_LASER_D21*COLS_D40+COL_VALUE_D25, cf.laser
-    ASSERT ($ - values) / 4 == OPTIONS_D7
+    DW ROW_PARALLAX_D8*COLS_D40+COL_VALUE_D25, cf.parallax
+    DW ROW_BACKGROUND_D10*COLS_D40+COL_VALUE_D25, cf.background
+    DW ROW_WATER_D12*COLS_D40+COL_VALUE_D25, cf.water
+    DW ROW_STARS_D14*COLS_D40+COL_VALUE_D25, cf.stars
+    DW ROW_WAVE_D16*COLS_D40+COL_VALUE_D25, cf.wave
+    DW ROW_TILES_D18*COLS_D40+COL_VALUE_D25, cf.tiles
+    DW ROW_LASER_D20*COLS_D40+COL_VALUE_D25, cf.laser
+    DW ROW_FLIGHT_D22*COLS_D40+COL_VALUE_D25, cf.flight
+    ASSERT ($ - values) / 4 == OPTIONS_D8
 
 textTitle               DB "SETUP"
 textParallax            DB "PARALLAX"
@@ -75,6 +79,7 @@ textStars               DB "MOVING STARS"
 textWave                DB "SHOCK WAVE"
 textTiles               DB "TILE ANIMATION"
 textLaser               DB "LASER SOUND"
+textFlight              DB "CLASSIC FLIGHT"
 textBack                DB "BACK ",ti.TX_IDX_ENTER
 textOn                  DB "ON "
 textOff                 DB "OFF"
@@ -196,7 +201,7 @@ _PrintEntry
 _PrintValues
 
     LD IX, values
-    LD B, OPTIONS_D7
+    LD B, OPTIONS_D8
 .valueLoop
     PUSH BC
 
@@ -300,7 +305,7 @@ _JoyDown
 _JoyFire
 
     LD A, (menuPos)
-    CP EL_BACK_D8
+    CP EL_BACK_D9
     JR Z, .back
 
     CALL _Switch
@@ -319,7 +324,7 @@ _JoyFire
 _Switch
 
     LD A, (menuPos)
-    CP EL_BACK_D8
+    CP EL_BACK_D9
     RET Z
 
     ; HL = flag of the option: values + (menuPos - 1) * 4 + 2.
@@ -336,6 +341,16 @@ _Switch
     LD A, (DE)
     XOR cf.CF_ON_D1
     LD (DE), A
+
+    ; Turning classic flight on also turns parallax off; the player can turn it on again afterwards.
+    OR A
+    JR Z, .afterFlight                          ; Jump if the option has been turned off.
+    LD A, (menuPos)
+    CP EL_FLIGHT_D8
+    JR NZ, .afterFlight
+    XOR A                                       ; A = cf.CF_OFF_D0
+    LD (cf.parallax), A
+.afterFlight
 
     CALL _PrintValues
 

@@ -5,9 +5,9 @@
 ;----------------------------------------------------------;
 ;                      Configuration                       ;
 ;----------------------------------------------------------;
-; Options from the SETUP menu (#mmo), stored in fred.cfg next to the game. Everything but the laser sound is ON by default,
-; and when the file does not exist, #ReadConfig creates it with the defaults. The flags are in main memory, so code in any
-; bank can read them.
+; Options from the SETUP menu (#mmo), stored in fred.cfg next to the game. Everything but the laser sound and classic flight
+; is ON by default, and when the file does not exist, #ReadConfig creates it with the defaults. The flags are in main memory,
+; so code in any bank can read them.
 ; New options go to the end: an older, shorter file still loads, and the new options keep their defaults.
     MODULE cf
 
@@ -22,6 +22,7 @@ wave                    DB CF_ON_D1             ; Shock wave when Fred dies, or 
 laser                   DB CF_OFF_D0            ; Laser sound at the start of a game, F switches it during the game (#jw.fireFxOn).
 tiles                   DB CF_ON_D1             ; Tilemap animation in levels (#ta).
 background              DB CF_ON_D1             ; Background image in levels, black when off (#bm.ClearImageData).
+flight                  DB CF_OFF_D0            ; Classic flight: Fred falls unless up is pressed, down hovers (#gi._Gravity).
 CONFIG_BYTES            = $ - configStart
 
 fileName                DB "fred.cfg",0

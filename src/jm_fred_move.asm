@@ -337,6 +337,11 @@ JoyMoveDownRelease
 
     CALL js.ChangeFredSpriteOnFlyUp
 
+    ; Fred no longer faces down, so the next down (or fall with classic flight) shows the fly-down sprite again.
+    LD A, (gid.jetDirection)
+    RES gid.MOVE_DOWN_BIT_D3, A
+    LD (gid.jetDirection), A
+
     RET                                         ; ## END of the function ##
 
 ;----------------------------------------------------------;
@@ -362,9 +367,9 @@ JoystickMoveProcessed
 .afterDownOnGround
     
     ; ##########################################
-    ; Is there a movement?
+    ; Is there a movement? Hovering with the down key (classic flight) is not a movement.
     LD A, (gid.joyDirection)
-    OR A                                        ; Same as: CP gid.MOVE_INACTIVE_D0
+    AND ~gid.MOVE_HOVER_MASK & $FF
     RET NZ                                      ; Jump if there is a movement.
 
 .inactive

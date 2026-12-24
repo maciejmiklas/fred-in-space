@@ -151,6 +151,7 @@ FredMovementInput
     CALL Z, _JoyLeft
 
     ; ##########################################
+    CALL _Gravity
     _JoyMoveEnd
 
     RET                                         ; ## END of the function ##
@@ -279,8 +280,14 @@ GameOptionsInput
     CALL _ThrowGranade
     RET
 .break
-    ; Do not detect a break when Fred is moving.
+    ; Do not detect a break when Fred is moving. With classic flight, the down bit comes only from falling (#_Gravity),
+    ; the down key sets the hover bit.
+    LD A, (cf.flight)
+    OR A
     LD A, (gid.joyDirection)
+    JR Z, .afterFlight
+    RES gid.MOVE_DOWN_BIT_D3, A
+.afterFlight
     OR A                                        ; Same as CP 0, but faster.
     CALL Z, _Key_Break
 
@@ -482,7 +489,92 @@ _JoyUp
 ;----------------------------------------------------------;
 ;                        _JoyDown                          ;
 ;----------------------------------------------------------;
+; With classic flight (#cf.flight) the down key makes Fred hover: only the hover bit is set, and #_Gravity does not move him.
 _JoyDown
+
+    LD A, (cf.flight)
+    OR A
+    JR Z, _MoveDown
+
+    LD A, (gid.joyDirection)
+    SET gid.MOVE_HOVER_BIT_D4, A
+    LD (gid.joyDirection), A
+
+    RET                                         ; ## END of the function ##
+
+;----------------------------------------------------------;
+;                        _Gravity                          ;
+;----------------------------------------------------------;
+; Classic flight (#cf.flight), like in Jetpac: Fred in the air falls when neither up nor down (hover) is pressed. He does not
+; drop at once: after up is released he keeps rising for a moment while slowing down, then falls faster until he reaches
+; the normal down speed. #gid.fallVel goes up by #gid.FALL_VEL_ACC_D8 every loop (Jetpac: 8 per frame, max 63), and
+; |fallVel| * 4 is added to #gid.fallAcc: each overflow is one step up or down. The fall works like pressing down, so
+; landing on platforms and the ground stays the same.
+_Gravity
+
+    LD A, (cf.flight)
+    OR A
+    RET Z
+
+    ; On the ground or hovering Fred does not move vertically. On the ground the down bit would also block BREAK and the
+    ; standing animations.
+    LD A, (jt.jetGnd)
+    OR A                                        ; Same as: CP jt.JT_STATE_INACTIVE_D0
+    JR NZ, .stop
+
+    LD A, (gid.joyDirection)
+    BIT gid.MOVE_HOVER_BIT_D4, A
+    JR NZ, .stop
+
+    ; Up moves Fred at the full speed, the speed upwards keeps it when up is released.
+    BIT gid.MOVE_UP_BIT_D2, A
+    JR Z, .noThrust
+    LD A, -gid.FALL_VEL_MAX_D63
+    LD (gid.fallVel), A
+    RET
+.stop
+    XOR A
+    LD (gid.fallVel), A
+    RET
+.noThrust
+
+    ; ##########################################
+    ; Gravity: slow down upwards, then accelerate downwards up to the max.
+    LD A, (gid.fallVel)
+    ADD A, gid.FALL_VEL_ACC_D8
+    JP M, .velOk                                ; Still rising.
+    CP gid.FALL_VEL_MAX_D63
+    JR C, .velOk
+    LD A, gid.FALL_VEL_MAX_D63
+.velOk
+    LD (gid.fallVel), A
+
+    ; ##########################################
+    ; B = |fallVel| * 4, C keeps the sign.
+    LD C, A
+    BIT 7, A
+    JR Z, .down
+    NEG
+.down
+    ADD A, A
+    ADD A, A
+    LD B, A
+
+    LD A, (gid.fallAcc)
+    ADD A, B
+    LD (gid.fallAcc), A
+    RET NC                                      ; No step in this loop.
+
+    BIT 7, C
+    JP Z, _MoveDown
+    JP _JoyUp                                   ; Rising after up has been released.
+
+    RET                                         ; ## END of the function ##
+
+;----------------------------------------------------------;
+;                        _MoveDown                         ;
+;----------------------------------------------------------;
+_MoveDown
 
     ; Update #joyDirection state
     LD A, (gid.joyDirection)

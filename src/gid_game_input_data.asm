@@ -26,6 +26,9 @@ MOVE_UP_MASK            = %0000'0100
 MOVE_DOWN_BIT_D3        = 3                     ; Bit 3 - Fred moving down, facing up.
 MOVE_DOWN_MASK          = %0000'1000
 
+MOVE_HOVER_BIT_D4       = 4                     ; Bit 4 - down pressed with classic flight on (#cf.flight): Fred hovers.
+MOVE_HOVER_MASK         = %0001'0000
+
 MOVE_MSK_LR             = %0000'0011            ; Left + Right
 
 ; This byte holds the direction in which Fred is facing(#MOVE_XXX_MASK). It takes movement bits as arguments but gets updated only when 
@@ -46,6 +49,12 @@ joyOverheatDelayCnt     DB 0                    ; The delay counter for joystick
 breakCnt                DB 0
 BREAK_CNT_D3            = 3
 
+; Classic flight (#cf.flight, #gi._Gravity): vertical speed, negative up. Up sets -max, gravity adds #FALL_VEL_ACC_D8 each loop.
+fallVel                 DB 0
+fallAcc                 DB 0                    ; Fraction of a step, each overflow moves Fred one step.
+FALL_VEL_MAX_D63        = 63
+FALL_VEL_ACC_D8         = 8
+
 moveDistance            DB 1
 MOVE_1PX                = 1
 MOVE_2PX                = 2
@@ -62,6 +71,7 @@ ResetKeysState
     LD (joyPrevDirection), A
     LD (joyOverheatDelayCnt), A
     LD (breakCnt), A
+    LD (fallVel), A
 
     RET                                         ; ## END of the function ##
 
