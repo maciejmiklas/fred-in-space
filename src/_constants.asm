@@ -10,10 +10,10 @@
     ;DEFINE DEMO_MODE  1                          ; Demo release, level 1 -3.
 
     IFDEF DEMO_MODE
-gameVersion             DB "V2.1 - DEMO"
+gameVersion             DB "V2.2 - DEMO"
 GAME_VERSION_SIZE       = 11
     ELSE
-gameVersion             DB "V2.1"
+gameVersion             DB "V2.2"
 GAME_VERSION_SIZE       = 4
     ENDIF 
 

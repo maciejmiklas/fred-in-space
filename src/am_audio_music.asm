@@ -147,6 +147,7 @@ MUTE
     JP ROUT_A0
 
 InitMusic
+    CALL aml.ResetFade                          ; A new song always starts at full volume.
     LD HL, MUSIC_BIN_ADDR_HE000
 INIT
 ;HL - AddressOfModule
@@ -945,6 +946,8 @@ MusicLoop
     LD A, (musicState)
     OR A
     RET Z
+
+    CALL aml.FadeTick
 PLAY
 
     LD A, _GL_REG_SOUND_AY3                     ; Set music to AY-3
@@ -1065,6 +1068,8 @@ PL2
     LD A,H
     ADD A,L
     LD (AYREGS+Noise),A
+
+    CALL aml.ApplyFade                          ; Lower the channel volumes while fading between songs.
 
 ;AddToEn = $+1
 ;	LD A,#3E

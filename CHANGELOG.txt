@@ -1,3 +1,9 @@
+v2.2
+- Soft transition between in-game songs: the music fades out and the next song fades in
+
+v2.1
+- New CLASSIC FLIGHT option in SETUP (off by default): flight controls like in Jetpac. When up is released, Fred keeps rising for a moment, then falls faster and faster up to the normal down speed; down makes him hover. Turning it on also turns parallax off (it can be turned on again)
+
 v2.0
 - Main menu: the selected entry pulses gold/white and bounces up and down
 - In the darkest part of the night, Fred has a flashlight: only the area around him and in front of him is visible, on all difficulty levels
@@ -6,7 +12,6 @@ v2.0
 - A ripple runs through the background and the platforms around the exploding rocket tank or grenade, like from a stone thrown into water
 - Water reflections on levels 4, 7 and 8: bands of light roll across the river, the lake and the sea
 - New SETUP menu: turn the background image (black when off), parallax background, water effect, moving stars, shock wave and tile animation on or off, and choose whether the laser sound is on at the start of a game (off by default; F still toggles it while playing). Settings are saved in fred.cfg
-- New CLASSIC FLIGHT option in SETUP (off by default): flight controls like in Jetpac. When up is released, Fred keeps rising for a moment, then falls faster and faster up to the normal down speed; down makes him hover. Turning it on also turns parallax off (it can be turned on again)
 - New laser sound
 - Exploding rocket tank destroys more enemies (10 instead of 5)
 - Fixed in-game music cycling into the menu songs, and into an empty song after the 40th one
